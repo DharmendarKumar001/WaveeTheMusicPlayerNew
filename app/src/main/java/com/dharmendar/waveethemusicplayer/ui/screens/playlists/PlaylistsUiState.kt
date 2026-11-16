@@ -1,0 +1,48 @@
+package com.dharmendar.waveethemusicplayer.ui.screens.playlists
+
+import androidx.compose.runtime.Immutable
+import com.dharmendar.waveethemusicplayer.ui.screens.home.model.SongUi
+import com.dharmendar.waveethemusicplayer.ui.screens.playlists.model.PlaylistUi
+
+sealed interface PlaylistsUiState {
+    data object Loading : PlaylistsUiState
+
+    @Immutable
+    data class Content(
+        val playlists: List<PlaylistUi>,
+        val totalPlaylistCount: Int = 14,
+        val currentlyPlayingSong: SongUi? = null,
+        val isPlaying: Boolean = false,
+        val playbackProgress: Float = 0.35f,
+        val sortOrder: String = "Recent",
+        val syncErrorsCount: Int = 12
+    ) : PlaylistsUiState
+
+    data object Empty : PlaylistsUiState
+
+    @Immutable
+    data class Error(val message: String) : PlaylistsUiState
+}
+
+sealed interface PlaylistsAction {
+    data class OnPlaylistClick(val playlist: PlaylistUi) : PlaylistsAction
+    data class OnPlayPlaylistClick(val playlist: PlaylistUi) : PlaylistsAction
+    data class OnPlaylistOptionsClick(val playlist: PlaylistUi) : PlaylistsAction
+    data object OnCreateNewPlaylistClick : PlaylistsAction
+    data object OnSortClick : PlaylistsAction
+    data object OnFolderAutoSyncClick : PlaylistsAction
+    data object OnSearchClick : PlaylistsAction
+    data object OnSettingsClick : PlaylistsAction
+    data class OnCategoryTabClick(val index: Int) : PlaylistsAction
+    data object OnMiniPlayerPlayPauseClick : PlaylistsAction
+    data object OnMiniPlayerPreviousClick : PlaylistsAction
+    data object OnMiniPlayerNextClick : PlaylistsAction
+    data object OnMiniPlayerQueueClick : PlaylistsAction
+    data object OnMiniPlayerClick : PlaylistsAction
+    data object OnRetryClick : PlaylistsAction
+}
+
+sealed interface PlaylistsEvent {
+    data class ShowToast(val message: String) : PlaylistsEvent
+    data class NavigateTo(val route: String) : PlaylistsEvent
+}
