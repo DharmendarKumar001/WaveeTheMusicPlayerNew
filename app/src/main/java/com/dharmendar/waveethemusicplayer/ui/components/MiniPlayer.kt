@@ -1,5 +1,6 @@
 package com.dharmendar.waveethemusicplayer.ui.components
 
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,12 +14,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,19 +32,31 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import coil3.compose.SubcomposeAsyncImage
 import com.dharmendar.waveethemusicplayer.R
-import com.dharmendar.waveethemusicplayer.ui.screens.home.model.SongUi
 import com.dharmendar.waveethemusicplayer.ui.theme.CardShape
 import com.dharmendar.waveethemusicplayer.ui.theme.Dimens
 import com.dharmendar.waveethemusicplayer.ui.theme.WaveeTheme
 
+/**
+ * Persistent floating mini-player dock driven by [PlaybackViewModel].
+ *
+ * @param songTitle Title of currently playing audio.
+ * @param songArtist Artist name of currently playing audio.
+ * @param artworkUri Optional artwork URI.
+ * @param isPlaying Playback state.
+ * @param progress Playback progress in [0f..1f].
+ */
 @Composable
 fun MiniPlayer(
-    song: SongUi?,
+    songTitle: String,
+    songArtist: String,
     isPlaying: Boolean,
     progress: Float,
     onPlayPauseClick: () -> Unit,
@@ -48,10 +64,9 @@ fun MiniPlayer(
     onNextClick: () -> Unit,
     onQueueClick: () -> Unit,
     modifier: Modifier = Modifier,
+    artworkUri: Uri? = null,
     onClick: () -> Unit = {}
 ) {
-    if (song == null) return
-
     val colors = WaveeTheme.customColors
 
     Box(
@@ -62,7 +77,7 @@ fun MiniPlayer(
             .border(Dimens.borderHairline, colors.miniPlayerBorder, CardShape)
             .clickable(onClick = onClick)
     ) {
-        // Scrubber progress hairline at the top
+        // 2dp progress hairline at the top edge
         Box(
             modifier = Modifier
                 .fillMaxWidth(progress.coerceIn(0f, 1f))
@@ -76,9 +91,11 @@ fun MiniPlayer(
                 .padding(horizontal = Dimens.spaceMd, vertical = Dimens.spaceSm),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Vinyl artwork placeholder
+            // Artwork / Vinyl Placeholder
+
             WaveeArtworkPlaceholder(
                 modifier = Modifier.size(Dimens.miniPlayerArtworkSize),
+                artworkUri = artworkUri,
                 cornerRadius = 8.dp,
                 gradientColors = listOf(Color(0xFF2E3142), Color(0xFF1B1C26))
             )
@@ -86,18 +103,16 @@ fun MiniPlayer(
             Spacer(modifier = Modifier.width(Dimens.spaceMd))
 
             // Title & Artist
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = song.title,
+                    text = songTitle.ifEmpty { stringResource(R.string.app_name) },
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = song.artist,
+                    text = songArtist.ifEmpty { "Unknown Artist" },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -106,10 +121,7 @@ fun MiniPlayer(
             }
 
             // Previous button
-            IconButton(
-                onClick = onPreviousClick,
-                modifier = Modifier.size(36.dp)
-            ) {
+            IconButton(onClick = onPreviousClick, modifier = Modifier.size(36.dp)) {
                 Icon(
                     imageVector = Icons.Rounded.SkipPrevious,
                     contentDescription = stringResource(R.string.cd_previous),
@@ -117,7 +129,7 @@ fun MiniPlayer(
                 )
             }
 
-            // Play/Pause circular pill button
+            // Play/Pause circular button
             Box(
                 modifier = Modifier
                     .size(Dimens.miniPlayerPlayButtonSize)
@@ -135,10 +147,7 @@ fun MiniPlayer(
             }
 
             // Next button
-            IconButton(
-                onClick = onNextClick,
-                modifier = Modifier.size(36.dp)
-            ) {
+            IconButton(onClick = onNextClick, modifier = Modifier.size(36.dp)) {
                 Icon(
                     imageVector = Icons.Rounded.SkipNext,
                     contentDescription = stringResource(R.string.cd_next),
@@ -147,10 +156,7 @@ fun MiniPlayer(
             }
 
             // Queue button
-            IconButton(
-                onClick = onQueueClick,
-                modifier = Modifier.size(36.dp)
-            ) {
+            IconButton(onClick = onQueueClick, modifier = Modifier.size(36.dp)) {
                 Icon(
                     imageVector = Icons.Rounded.QueueMusic,
                     contentDescription = stringResource(R.string.cd_queue),

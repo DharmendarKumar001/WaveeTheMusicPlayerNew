@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import com.dharmendar.waveethemusicplayer.R
 import com.dharmendar.waveethemusicplayer.ui.components.WaveeArtworkPlaceholder
 import com.dharmendar.waveethemusicplayer.ui.screens.albums.model.AlbumUi
@@ -57,7 +58,7 @@ fun AlbumCard(
                 .aspectRatio(1f)
                 .clip(CardShape)
         ) {
-            if (album.isGenericArtwork) {
+            if (album.artworkUri == null) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -92,6 +93,7 @@ fun AlbumCard(
             } else {
                 WaveeArtworkPlaceholder(
                     modifier = Modifier.fillMaxSize(),
+                    artworkUri = album.artworkUri.toUri(),
                     cornerRadius = 16.dp,
                     gradientColors = artworkGradient
                 )

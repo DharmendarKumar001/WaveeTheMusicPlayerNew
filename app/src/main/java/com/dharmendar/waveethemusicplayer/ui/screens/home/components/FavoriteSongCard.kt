@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dharmendar.waveethemusicplayer.R
+import com.dharmendar.waveethemusicplayer.domain.model.Audio
 import com.dharmendar.waveethemusicplayer.ui.components.WaveeArtworkPlaceholder
 import com.dharmendar.waveethemusicplayer.ui.screens.home.model.SongUi
 import com.dharmendar.waveethemusicplayer.ui.theme.Dimens
@@ -36,9 +37,12 @@ import com.dharmendar.waveethemusicplayer.ui.theme.VinylBlack
 
 @Composable
 fun FavoriteSongCard(
-    song: SongUi,
-    onSongClick: (SongUi) -> Unit,
-    onFavoriteClick: (SongUi) -> Unit,
+    song: Audio,
+//    song: SongUi,
+    onSongClick: (Audio) -> Unit,
+//    onSongClick: (SongUi) -> Unit,
+    onFavoriteClick: (Audio) -> Unit,
+//    onFavoriteClick: (SongUi) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -67,6 +71,7 @@ fun FavoriteSongCard(
                 modifier = Modifier
                     .size(Dimens.favoriteArtworkSize)
                     .align(Alignment.CenterStart),
+                artworkUri = song.artworkUri,
                 cornerRadius = 14.dp,
                 gradientColors = listOf(
                     Color(0xFF263259),
@@ -132,7 +137,8 @@ fun FavoriteSongCard(
                 )
                 Spacer(modifier = Modifier.width(3.dp))
                 Text(
-                    text = song.playCountFormatted,
+                    text = "${song.playCount} plays",
+//                    text = song.playCountFormatted,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurface
                 )

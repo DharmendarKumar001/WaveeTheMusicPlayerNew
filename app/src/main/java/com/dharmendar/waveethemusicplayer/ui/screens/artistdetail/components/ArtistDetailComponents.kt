@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.sp
 import com.dharmendar.waveethemusicplayer.R
 import com.dharmendar.waveethemusicplayer.ui.components.WaveeArtworkPlaceholder
 import com.dharmendar.waveethemusicplayer.ui.screens.artists.model.ArtistUi
-import com.dharmendar.waveethemusicplayer.ui.screens.home.model.SongUi
+import com.dharmendar.waveethemusicplayer.domain.model.Audio
 import com.dharmendar.waveethemusicplayer.ui.theme.CardShape
 import com.dharmendar.waveethemusicplayer.ui.theme.Dimens
 import com.dharmendar.waveethemusicplayer.ui.theme.PillShape
@@ -277,13 +277,13 @@ fun ArtistActionButtonsBar(
 @Composable
 fun PopularSongItem(
     rank: Int,
-    song: SongUi,
-    onSongClick: (SongUi) -> Unit,
-    onOptionsClick: (SongUi) -> Unit,
+    song: Audio,
+    isPlaying: Boolean = false,
+    onSongClick: (Audio) -> Unit,
+    onOptionsClick: (Audio) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = WaveeTheme.customColors
-    val isPlaying = song.isPlaying
 
     val rootModifier = if (isPlaying) {
         modifier
@@ -333,6 +333,7 @@ fun PopularSongItem(
         // Artwork
         WaveeArtworkPlaceholder(
             modifier = Modifier.size(Dimens.smallTrackArtworkSize),
+            artworkUri = song.artworkUri,
             cornerRadius = 8.dp,
             gradientColors = listOf(Color(0xFF2C1E40), Color(0xFF1B1526))
         )
@@ -363,8 +364,13 @@ fun PopularSongItem(
         }
 
         // Duration
+        val totalSeconds = song.durationMs / 1000
+        val minutes = totalSeconds / 60
+        val seconds = totalSeconds % 60
+        val durationFormatted = "%d:%02d".format(minutes, seconds)
+
         Text(
-            text = song.durationFormatted,
+            text = durationFormatted,
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

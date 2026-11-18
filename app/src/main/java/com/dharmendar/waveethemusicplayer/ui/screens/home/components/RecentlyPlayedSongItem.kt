@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dharmendar.waveethemusicplayer.R
+import com.dharmendar.waveethemusicplayer.domain.model.Audio
 import com.dharmendar.waveethemusicplayer.ui.components.WaveeArtworkPlaceholder
 import com.dharmendar.waveethemusicplayer.ui.screens.home.model.SongUi
 import com.dharmendar.waveethemusicplayer.ui.theme.BadgeShape
@@ -38,13 +39,17 @@ import com.dharmendar.waveethemusicplayer.ui.theme.WaveeTheme
 
 @Composable
 fun RecentlyPlayedSongItem(
-    song: SongUi,
-    onSongClick: (SongUi) -> Unit,
-    onOptionsClick: (SongUi) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    song: Audio,
+//    song: SongUi,
+    isPlaying: Boolean = false,
+    onSongClick: (Audio) -> Unit,
+//    onSongClick: (SongUi) -> Unit,
+    onOptionsClick: (Audio) -> Unit
+//    onOptionsClick: (SongUi) -> Unit
 ) {
     val colors = WaveeTheme.customColors
-    val isPlaying = song.isPlaying
+//    val isPlaying = song.isPlaying
 
     val rootModifier = if (isPlaying) {
         modifier
@@ -71,6 +76,7 @@ fun RecentlyPlayedSongItem(
         // Artwork or playing waveform indicator
         WaveeArtworkPlaceholder(
             modifier = Modifier.size(Dimens.trackArtworkSize),
+            artworkUri = song.artworkUri,
             cornerRadius = 10.dp,
             showPlayingEqualizer = isPlaying,
             gradientColors = if (isPlaying) {
@@ -148,8 +154,13 @@ fun RecentlyPlayedSongItem(
         Column(
             horizontalAlignment = Alignment.End
         ) {
+            val totalSeconds = song.durationMs / 1000
+            val minutes = totalSeconds / 60
+            val seconds = totalSeconds % 60
+            val durationFormatted = "%d:%02d".format(minutes, seconds)
             Text(
-                text = song.durationFormatted,
+//                text = song.durationFormatted,
+                text = durationFormatted,
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -165,6 +176,7 @@ fun RecentlyPlayedSongItem(
         // 3-dots more menu
         IconButton(
             onClick = { onOptionsClick(song) },
+//            onClick = { onOptionsClick(song) },
             modifier = Modifier.size(36.dp)
         ) {
             Icon(

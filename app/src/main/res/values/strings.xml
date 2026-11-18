@@ -7,6 +7,13 @@
     <string name="tab_playlists">Playlists</string>
     <string name="tab_favourites">Favourites</string>
     <string name="tab_folders">Folders</string>
+    
+    
+<!--    Error Message-->
+    <string name="error_unknown">Permission Denied</string>
+    <string name="error_permission_denied">Permission Denied</string>
+    <string name="error_storage">Permission Denied</string>
+    <string name="error_cancel">Permission Denied</string>
 
     <string name="section_last_added">Last Added</string>
     <string name="section_my_favourites">My Favourites</string>
@@ -37,9 +44,16 @@
 
     <!-- Albums screen strings -->
     <string name="title_albums">Albums</string>
+    <string name="title_album_details">Album Details</string>
     <string name="subtitle_albums">%1$d Albums on device</string>
     <string name="album_subtitle_format">%1$s • %2$d tracks</string>
     <string name="albums_sync_status">All %1$d albums synced with internal storage</string>
+    <string name="section_tracks">Tracks</string>
+    <string name="sort_album_order">Album Order</string>
+    <string name="badge_now">NOW</string>
+    <string name="badge_lossless">FLAC LOSSLESS</string>
+    <string name="cd_profile">User profile</string>
+    <string name="cd_library_check">Add or remove from library</string>
 
     <!-- Playlists screen strings -->
     <string name="title_your_playlists">Your Playlists</string>

@@ -3,8 +3,6 @@ package com.dharmendar.waveethemusicplayer.ui.screens.favorites
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dharmendar.waveethemusicplayer.domain.repository.HomeRepository
-import com.dharmendar.waveethemusicplayer.ui.screens.home.model.SongUi
-import com.dharmendar.waveethemusicplayer.ui.screens.home.model.toUi
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,21 +30,13 @@ class FavoritesViewModel @Inject constructor(
     fun onAction(action: FavoritesAction) {
         when (action) {
             is FavoritesAction.OnSongClick -> {
-                updatePlayback(action.song)
+                // Handled in screen via PlaybackViewModel
             }
             is FavoritesAction.OnPlayAllClick -> {
-                val current = _uiState.value
-                if (current is FavoritesUiState.Content && current.favoriteSongs.isNotEmpty()) {
-                    updatePlayback(current.favoriteSongs.first())
-                }
-                viewModelScope.launch {
-                    _events.send(FavoritesEvent.ShowToast("Playing all favorite songs"))
-                }
+                // Handled in screen via PlaybackViewModel
             }
             is FavoritesAction.OnShuffleClick -> {
-                viewModelScope.launch {
-                    _events.send(FavoritesEvent.ShowToast("Shuffling favorites"))
-                }
+                // Handled in screen via PlaybackViewModel
             }
             is FavoritesAction.OnSortClick -> {
                 viewModelScope.launch {
@@ -55,29 +45,12 @@ class FavoritesViewModel @Inject constructor(
             }
             is FavoritesAction.OnOfflineStorageCardClick -> {
                 viewModelScope.launch {
-                    _events.send(FavoritesEvent.ShowToast("Offline Storage: 1.4 GB ready"))
+                    _events.send(FavoritesEvent.ShowToast("Offline Storage"))
                 }
             }
             is FavoritesAction.OnSongOptionsClick -> {
                 viewModelScope.launch {
                     _events.send(FavoritesEvent.ShowToast("Options for ${action.song.title}"))
-                }
-            }
-            is FavoritesAction.OnMiniPlayerPlayPauseClick -> {
-                val current = _uiState.value
-                if (current is FavoritesUiState.Content) {
-                    _uiState.value = current.copy(isPlaying = !current.isPlaying)
-                }
-            }
-            is FavoritesAction.OnMiniPlayerPreviousClick -> {
-                // TODO: Wire to MediaController
-            }
-            is FavoritesAction.OnMiniPlayerNextClick -> {
-                // TODO: Wire to MediaController
-            }
-            is FavoritesAction.OnMiniPlayerQueueClick -> {
-                viewModelScope.launch {
-                    _events.send(FavoritesEvent.NavigateTo("queue"))
                 }
             }
             is FavoritesAction.OnMiniPlayerClick -> {
@@ -113,15 +86,17 @@ class FavoritesViewModel @Inject constructor(
                     if (favorites.isEmpty()) {
                         _uiState.value = FavoritesUiState.Empty
                     } else {
-                        val activeSong = favorites.firstOrNull()?.toUi(isPlaying = true)
+                        val totalDurationMs = favorites.sumOf { it.durationMs }
+                        val totalMinutes = totalDurationMs / 1000 / 60
+                        val hours = totalMinutes / 60
+                        val mins = totalMinutes % 60
+                        val formattedDuration = if (hours > 0) "${hours}h ${mins}m" else "${mins}m"
+
                         _uiState.value = FavoritesUiState.Content(
-                            favoriteSongs = favorites.map { it.toUi(isPlaying = it.id == activeSong?.id) },
-                            likedSongsCount = 54,
-                            totalDurationFormatted = "4h 12m",
-                            offlineStorageSizeFormatted = "1.4 GB",
-                            currentlyPlayingSong = activeSong,
-                            isPlaying = true,
-                            playbackProgress = 0.35f,
+                            favoriteSongs = favorites,
+                            likedSongsCount = favorites.size,
+                            totalDurationFormatted = formattedDuration,
+                            offlineStorageSizeFormatted = "Ready",
                             sortOrder = "Recent"
                         )
                     }
@@ -129,17 +104,6 @@ class FavoritesViewModel @Inject constructor(
             } catch (e: Exception) {
                 _uiState.value = FavoritesUiState.Error(e.localizedMessage ?: "Failed to load favorites")
             }
-        }
-    }
-
-    private fun updatePlayback(song: SongUi) {
-        val current = _uiState.value
-        if (current is FavoritesUiState.Content) {
-            _uiState.value = current.copy(
-                currentlyPlayingSong = song.copy(isPlaying = true),
-                isPlaying = true,
-                favoriteSongs = current.favoriteSongs.map { it.copy(isPlaying = it.id == song.id) }
-            )
         }
     }
 }

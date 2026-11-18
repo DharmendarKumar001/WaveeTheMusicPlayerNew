@@ -2,16 +2,18 @@ package com.dharmendar.waveethemusicplayer.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_ALBUMS
 import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_ARTISTS
 import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_FAVOURITES
-import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_FOLDERS
 import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_FOR_YOU
 import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_PLAYLISTS
 import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_SONGS
+import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackViewModel
+import com.dharmendar.waveethemusicplayer.ui.screens.albumdetail.AlbumDetailScreen
 import com.dharmendar.waveethemusicplayer.ui.screens.albums.AlbumsScreen
 import com.dharmendar.waveethemusicplayer.ui.screens.artistdetail.ArtistDetailScreen
 import com.dharmendar.waveethemusicplayer.ui.screens.artists.ArtistsScreen
@@ -48,6 +50,8 @@ fun WaveeNavHost(
         }
     }
 
+    val playbackViewModel: PlaybackViewModel = hiltViewModel()
+
     NavHost(
         navController = navController,
         startDestination = Screen.ForYou,
@@ -58,13 +62,15 @@ fun WaveeNavHost(
                 onNavigateToCategory = ::handleCategoryNavigation,
                 onNavigateToFavorites = {
                     navController.navigate(Screen.Favorites)
-                }
+                },
+                playbackViewModel = playbackViewModel
             )
         }
 
         composable<Screen.Songs> {
             SongsScreen(
-                onNavigateToCategory = ::handleCategoryNavigation
+                onNavigateToCategory = ::handleCategoryNavigation,
+                playbackViewModel = playbackViewModel
             )
         }
 
@@ -73,7 +79,8 @@ fun WaveeNavHost(
                 onNavigateToCategory = ::handleCategoryNavigation,
                 onNavigateToArtistDetail = { artistId ->
                     navController.navigate(Screen.ArtistDetail(artistId))
-                }
+                },
+                playbackViewModel = playbackViewModel
             )
         }
 
@@ -81,25 +88,41 @@ fun WaveeNavHost(
             ArtistDetailScreen(
                 onNavigateBack = {
                     navController.popBackStack()
-                }
+                },
+                playbackViewModel = playbackViewModel
             )
         }
 
         composable<Screen.Albums> {
             AlbumsScreen(
-                onNavigateToCategory = ::handleCategoryNavigation
+                onNavigateToCategory = ::handleCategoryNavigation,
+                onNavigateToAlbumDetail = { albumId ->
+                    navController.navigate(Screen.AlbumDetail(albumId))
+                },
+                playbackViewModel = playbackViewModel
+            )
+        }
+
+        composable<Screen.AlbumDetail> {
+            AlbumDetailScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                playbackViewModel = playbackViewModel
             )
         }
 
         composable<Screen.Playlists> {
             PlaylistsScreen(
-                onNavigateToCategory = ::handleCategoryNavigation
+                onNavigateToCategory = ::handleCategoryNavigation,
+                playbackViewModel = playbackViewModel
             )
         }
 
         composable<Screen.Favorites> {
             FavoritesScreen(
-                onNavigateToCategory = ::handleCategoryNavigation
+                onNavigateToCategory = ::handleCategoryNavigation,
+                playbackViewModel = playbackViewModel
             )
         }
     }

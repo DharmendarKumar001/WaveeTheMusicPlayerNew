@@ -32,7 +32,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackAction
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,6 +51,7 @@ import com.dharmendar.waveethemusicplayer.R
 import com.dharmendar.waveethemusicplayer.ui.components.MiniPlayer
 import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_ARTISTS
 import com.dharmendar.waveethemusicplayer.ui.components.TopTabsNavigation
+import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackViewModel
 import com.dharmendar.waveethemusicplayer.ui.screens.artists.components.ArtistCard
 import com.dharmendar.waveethemusicplayer.ui.screens.artists.components.MissingArtistCard
 import com.dharmendar.waveethemusicplayer.ui.screens.artists.model.ArtistUi
@@ -62,10 +65,11 @@ import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun ArtistsScreen(
+    modifier: Modifier = Modifier,
     onNavigateToCategory: (Int) -> Unit,
     onNavigateToArtistDetail: (String) -> Unit = {},
-    modifier: Modifier = Modifier,
-    viewModel: ArtistsViewModel = hiltViewModel()
+    viewModel: ArtistsViewModel = hiltViewModel(),
+    playbackViewModel: PlaybackViewModel
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -90,6 +94,7 @@ fun ArtistsScreen(
         uiState = uiState,
         onAction = viewModel::onAction,
         onNavigateToCategory = onNavigateToCategory,
+        playbackViewModel = playbackViewModel,
         modifier = modifier
     )
 }
@@ -99,9 +104,12 @@ fun ArtistsContent(
     uiState: ArtistsUiState,
     onAction: (ArtistsAction) -> Unit,
     onNavigateToCategory: (Int) -> Unit,
+    playbackViewModel: PlaybackViewModel,
     modifier: Modifier = Modifier
 ) {
     val colors = WaveeTheme.customColors
+    val playbackState by playbackViewModel.playbackState.collectAsState()
+    val playbackUi by playbackViewModel.uiState.collectAsState()
 
     Scaffold(
         modifier = modifier
@@ -125,7 +133,7 @@ fun ArtistsContent(
             }
         },
         bottomBar = {
-            if (uiState is ArtistsUiState.Content && uiState.currentlyPlayingSong != null) {
+            if (playbackState.currentSong != null) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -133,13 +141,15 @@ fun ArtistsContent(
                         .padding(horizontal = Dimens.screenHorizontalPadding, vertical = Dimens.spaceSm)
                 ) {
                     MiniPlayer(
-                        song = uiState.currentlyPlayingSong,
-                        isPlaying = uiState.isPlaying,
-                        progress = uiState.playbackProgress,
-                        onPlayPauseClick = { onAction(ArtistsAction.OnMiniPlayerPlayPauseClick) },
-                        onPreviousClick = { onAction(ArtistsAction.OnMiniPlayerPreviousClick) },
-                        onNextClick = { onAction(ArtistsAction.OnMiniPlayerNextClick) },
-                        onQueueClick = { onAction(ArtistsAction.OnMiniPlayerQueueClick) },
+                        songTitle = playbackState.currentSong ?: "",
+                        songArtist = playbackState.artist ?: "",
+                        artworkUri = playbackState.currentSongThumbnail,
+                        isPlaying = playbackState.isPlaying,
+                        progress = playbackUi.progress,
+                        onPlayPauseClick = { playbackViewModel.onAction(PlaybackAction.OnPlayPauseClick) },
+                        onPreviousClick = { playbackViewModel.onAction(PlaybackAction.OnPreviousClick) },
+                        onNextClick = { playbackViewModel.onAction(PlaybackAction.OnNextClick) },
+                        onQueueClick = { playbackViewModel.onAction(PlaybackAction.ToggleQueueSheet(!playbackUi.isQueueSheetVisible)) },
                         onClick = { onAction(ArtistsAction.OnMiniPlayerClick) }
                     )
                 }
@@ -351,39 +361,29 @@ private val sampleArtists = listOf(
 private val sampleArtistsContentState = ArtistsUiState.Content(
     artists = sampleArtists,
     totalArtistCount = 114,
-    sortOrder = "Name (A–Z)",
-    currentlyPlayingSong = SongUi(
-        id = "1",
-        title = "Midnight City",
-        artist = "M83",
-        album = "Hurry Up, We're Dreaming",
-        durationFormatted = "4:04",
-        isPlaying = true
-    ),
-    isPlaying = true,
-    playbackProgress = 0.35f
+    sortOrder = "Name (A–Z)"
 )
 
-@Preview(name = "Artists Content - Dark", showBackground = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
-@Composable
-fun ArtistsContentDarkPreview() {
-    WaveeTheMusicPlayerTheme(darkTheme = true) {
-        ArtistsContent(
-            uiState = sampleArtistsContentState,
-            onAction = {},
-            onNavigateToCategory = {}
-        )
-    }
-}
-
-@Preview(name = "Artists Content - Light", showBackground = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_NO)
-@Composable
-fun ArtistsContentLightPreview() {
-    WaveeTheMusicPlayerTheme(darkTheme = false) {
-        ArtistsContent(
-            uiState = sampleArtistsContentState,
-            onAction = {},
-            onNavigateToCategory = {}
-        )
-    }
-}
+//@Preview(name = "Artists Content - Dark", showBackground = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+//@Composable
+//fun ArtistsContentDarkPreview() {
+//    WaveeTheMusicPlayerTheme(darkTheme = true) {
+//        ArtistsContent(
+//            uiState = sampleArtistsContentState,
+//            onAction = {},
+//            onNavigateToCategory = {}
+//        )
+//    }
+//}
+//
+//@Preview(name = "Artists Content - Light", showBackground = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_NO)
+//@Composable
+//fun ArtistsContentLightPreview() {
+//    WaveeTheMusicPlayerTheme(darkTheme = false) {
+//        ArtistsContent(
+//            uiState = sampleArtistsContentState,
+//            onAction = {},
+//            onNavigateToCategory = {}
+//        )
+//    }
+//}

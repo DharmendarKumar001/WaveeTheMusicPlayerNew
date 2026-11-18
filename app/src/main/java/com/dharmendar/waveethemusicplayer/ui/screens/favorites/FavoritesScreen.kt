@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -21,14 +22,15 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackAction
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,21 +38,21 @@ import com.dharmendar.waveethemusicplayer.R
 import com.dharmendar.waveethemusicplayer.ui.components.MiniPlayer
 import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_FAVOURITES
 import com.dharmendar.waveethemusicplayer.ui.components.TopTabsNavigation
+import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackViewModel
 import com.dharmendar.waveethemusicplayer.ui.screens.favorites.components.FavoritesActionButtonsBar
 import com.dharmendar.waveethemusicplayer.ui.screens.favorites.components.FavoritesHeroCard
 import com.dharmendar.waveethemusicplayer.ui.screens.favorites.components.OfflineStorageCard
 import com.dharmendar.waveethemusicplayer.ui.screens.home.components.HomeTopBar
 import com.dharmendar.waveethemusicplayer.ui.screens.home.components.RecentlyPlayedSongItem
-import com.dharmendar.waveethemusicplayer.ui.screens.home.model.SongUi
 import com.dharmendar.waveethemusicplayer.ui.theme.Dimens
-import com.dharmendar.waveethemusicplayer.ui.theme.WaveeTheMusicPlayerTheme
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun FavoritesScreen(
     onNavigateToCategory: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: FavoritesViewModel = hiltViewModel()
+    viewModel: FavoritesViewModel = hiltViewModel(),
+    playbackViewModel: PlaybackViewModel
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -72,6 +74,7 @@ fun FavoritesScreen(
         uiState = uiState,
         onAction = viewModel::onAction,
         onNavigateToCategory = onNavigateToCategory,
+        playbackViewModel = playbackViewModel,
         modifier = modifier
     )
 }
@@ -81,8 +84,12 @@ fun FavoritesContent(
     uiState: FavoritesUiState,
     onAction: (FavoritesAction) -> Unit,
     onNavigateToCategory: (Int) -> Unit,
+    playbackViewModel: PlaybackViewModel,
     modifier: Modifier = Modifier
 ) {
+    val playbackState by playbackViewModel.playbackState.collectAsState()
+    val playbackUi by playbackViewModel.uiState.collectAsState()
+
     Scaffold(
         modifier = modifier
             .fillMaxSize()
@@ -105,7 +112,7 @@ fun FavoritesContent(
             }
         },
         bottomBar = {
-            if (uiState is FavoritesUiState.Content && uiState.currentlyPlayingSong != null) {
+            if (playbackState.currentSong != null) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -113,13 +120,15 @@ fun FavoritesContent(
                         .padding(horizontal = Dimens.screenHorizontalPadding, vertical = Dimens.spaceSm)
                 ) {
                     MiniPlayer(
-                        song = uiState.currentlyPlayingSong,
-                        isPlaying = uiState.isPlaying,
-                        progress = uiState.playbackProgress,
-                        onPlayPauseClick = { onAction(FavoritesAction.OnMiniPlayerPlayPauseClick) },
-                        onPreviousClick = { onAction(FavoritesAction.OnMiniPlayerPreviousClick) },
-                        onNextClick = { onAction(FavoritesAction.OnMiniPlayerNextClick) },
-                        onQueueClick = { onAction(FavoritesAction.OnMiniPlayerQueueClick) },
+                        songTitle = playbackState.currentSong ?: "",
+                        songArtist = playbackState.artist ?: "",
+                        artworkUri = playbackState.currentSongThumbnail,
+                        isPlaying = playbackState.isPlaying,
+                        progress = playbackUi.progress,
+                        onPlayPauseClick = { playbackViewModel.onAction(PlaybackAction.OnPlayPauseClick) },
+                        onPreviousClick = { playbackViewModel.onAction(PlaybackAction.OnPreviousClick) },
+                        onNextClick = { playbackViewModel.onAction(PlaybackAction.OnNextClick) },
+                        onQueueClick = { playbackViewModel.onAction(PlaybackAction.ToggleQueueSheet(!playbackUi.isQueueSheetVisible)) },
                         onClick = { onAction(FavoritesAction.OnMiniPlayerClick) }
                     )
                 }
@@ -221,21 +230,33 @@ fun FavoritesContent(
                     // Action buttons bar: Play All, Shuffle, Recent Sort
                     item(key = "favorites_action_bar") {
                         FavoritesActionButtonsBar(
-                            onPlayAllClick = { onAction(FavoritesAction.OnPlayAllClick) },
-                            onShuffleClick = { onAction(FavoritesAction.OnShuffleClick) },
+                            onPlayAllClick = {
+                                if (uiState.favoriteSongs.isNotEmpty()) {
+                                    playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.favoriteSongs, 0))
+                                }
+                            },
+                            onShuffleClick = {
+                                if (uiState.favoriteSongs.isNotEmpty()) {
+                                    playbackViewModel.onAction(PlaybackAction.ToggleShuffle)
+                                    playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.favoriteSongs, 0))
+                                }
+                            },
                             onSortClick = { onAction(FavoritesAction.OnSortClick) },
                             sortText = uiState.sortOrder
                         )
                     }
 
                     // Favorite Songs list
-                    items(
+                    itemsIndexed(
                         items = uiState.favoriteSongs,
-                        key = { it.id }
-                    ) { song ->
+                        key = { _, song -> song.id }
+                    ) { index, song ->
                         RecentlyPlayedSongItem(
                             song = song,
-                            onSongClick = { onAction(FavoritesAction.OnSongClick(it)) },
+                            isPlaying = (song.id == playbackState.currentSongId && playbackState.isPlaying),
+                            onSongClick = {
+                                playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.favoriteSongs, index))
+                            },
                             onOptionsClick = { onAction(FavoritesAction.OnSongOptionsClick(it)) },
                             modifier = Modifier.padding(horizontal = Dimens.screenHorizontalPadding, vertical = 2.dp)
                         )

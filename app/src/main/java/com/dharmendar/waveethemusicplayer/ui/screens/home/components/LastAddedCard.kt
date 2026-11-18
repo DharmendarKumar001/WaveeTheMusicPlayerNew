@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dharmendar.waveethemusicplayer.R
+import com.dharmendar.waveethemusicplayer.domain.model.Audio
 import com.dharmendar.waveethemusicplayer.ui.components.WaveeArtworkPlaceholder
 import com.dharmendar.waveethemusicplayer.ui.screens.home.model.SongUi
 import com.dharmendar.waveethemusicplayer.ui.theme.BadgeShape
@@ -38,9 +39,12 @@ import com.dharmendar.waveethemusicplayer.ui.theme.WaveeTheme
 
 @Composable
 fun LastAddedCard(
-    song: SongUi,
-    onSongClick: (SongUi) -> Unit,
-    onPlayClick: (SongUi) -> Unit,
+    song: Audio,
+//    song: SongUi,
+    onSongClick: (Audio) -> Unit,
+//    onSongClick: (SongUi) -> Unit,
+    onPlayClick: (Audio) -> Unit,
+//    onPlayClick: (SongUi) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = WaveeTheme.customColors
@@ -56,6 +60,7 @@ fun LastAddedCard(
         // Artwork Background
         WaveeArtworkPlaceholder(
             modifier = Modifier.fillMaxSize(),
+            artworkUri = song.artworkUri,
             cornerRadius = 16.dp,
             gradientColors = listOf(
                 Color(0xFF381A52),
@@ -80,25 +85,25 @@ fun LastAddedCard(
         )
 
         // Top tag badge: "ADDED TODAY"
-        if (song.addedBadge != null) {
-            Box(
-                modifier = Modifier
-                    .padding(Dimens.spaceMd)
-                    .clip(BadgeShape)
-                    .background(Color.Black.copy(alpha = 0.6f))
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                    .align(Alignment.TopStart)
-            ) {
-                Text(
-                    text = song.addedBadge,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.8.sp
-                    ),
-                    color = Color.White.copy(alpha = 0.9f)
-                )
-            }
-        }
+//        if (song.addedBadge != null) {
+//            Box(
+//                modifier = Modifier
+//                    .padding(Dimens.spaceMd)
+//                    .clip(BadgeShape)
+//                    .background(Color.Black.copy(alpha = 0.6f))
+//                    .padding(horizontal = 8.dp, vertical = 4.dp)
+//                    .align(Alignment.TopStart)
+//            ) {
+//                Text(
+//                    text = song.addedBadge,
+//                    style = MaterialTheme.typography.labelSmall.copy(
+//                        fontWeight = FontWeight.Bold,
+//                        letterSpacing = 0.8.sp
+//                    ),
+//                    color = Color.White.copy(alpha = 0.9f)
+//                )
+//            }
+//        }
 
         // Circular Play Button floating on right
         Box(

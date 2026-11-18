@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
@@ -27,6 +28,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,9 +44,12 @@ import com.dharmendar.waveethemusicplayer.R
 import com.dharmendar.waveethemusicplayer.ui.components.MiniPlayer
 import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_SONGS
 import com.dharmendar.waveethemusicplayer.ui.components.TopTabsNavigation
+import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackAction
+import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackViewModel
 import com.dharmendar.waveethemusicplayer.ui.screens.home.components.HomeTopBar
 import com.dharmendar.waveethemusicplayer.ui.screens.home.components.RecentlyPlayedSongItem
 import com.dharmendar.waveethemusicplayer.ui.screens.home.model.SongUi
+import com.dharmendar.waveethemusicplayer.ui.screens.home.model.toSong
 import com.dharmendar.waveethemusicplayer.ui.screens.songs.components.DeviceStorageCard
 import com.dharmendar.waveethemusicplayer.ui.screens.songs.components.SongsFilterBar
 import com.dharmendar.waveethemusicplayer.ui.theme.Dimens
@@ -55,7 +60,8 @@ import kotlinx.coroutines.flow.collectLatest
 fun SongsScreen(
     onNavigateToCategory: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: SongsViewModel = hiltViewModel()
+    viewModel: SongsViewModel = hiltViewModel(),
+    playbackViewModel: PlaybackViewModel
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -66,6 +72,7 @@ fun SongsScreen(
                 is SongsEvent.ShowToast -> {
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
                 }
+
                 is SongsEvent.NavigateTo -> {
                     Toast.makeText(context, "Navigate: ${event.route}", Toast.LENGTH_SHORT).show()
                 }
@@ -77,6 +84,7 @@ fun SongsScreen(
         uiState = uiState,
         onAction = viewModel::onAction,
         onNavigateToCategory = onNavigateToCategory,
+        playbackViewModel = playbackViewModel,
         modifier = modifier
     )
 }
@@ -86,8 +94,14 @@ fun SongsContent(
     uiState: SongsUiState,
     onAction: (SongsAction) -> Unit,
     onNavigateToCategory: (Int) -> Unit,
+    playbackViewModel: PlaybackViewModel,
     modifier: Modifier = Modifier
 ) {
+
+    val playbackState by  playbackViewModel.playbackState.collectAsState()
+    val playbackUiState by  playbackViewModel.uiState.collectAsState()
+//    val uiStatee by uiState
+
     Scaffold(
         modifier = modifier
             .fillMaxSize()
@@ -110,21 +124,34 @@ fun SongsContent(
             }
         },
         bottomBar = {
-            if (uiState is SongsUiState.Content && uiState.currentlyPlayingSong != null) {
+            if (playbackState.currentSong != null) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = Dimens.screenHorizontalPadding, vertical = Dimens.spaceSm)
+                        .padding(
+                            horizontal = Dimens.screenHorizontalPadding,
+                            vertical = Dimens.spaceSm
+                        )
                 ) {
                     MiniPlayer(
-                        song = uiState.currentlyPlayingSong,
-                        isPlaying = uiState.isPlaying,
-                        progress = uiState.playbackProgress,
-                        onPlayPauseClick = { onAction(SongsAction.OnMiniPlayerPlayPauseClick) },
-                        onPreviousClick = { onAction(SongsAction.OnMiniPlayerPreviousClick) },
-                        onNextClick = { onAction(SongsAction.OnMiniPlayerNextClick) },
-                        onQueueClick = { onAction(SongsAction.OnMiniPlayerQueueClick) },
+                        songTitle = playbackState.currentSong ?: "",
+                        songArtist = playbackState.artist ?: "",
+                        artworkUri = playbackState.currentSongThumbnail,
+                        isPlaying = playbackState.isPlaying,
+                        progress = playbackUiState.progress,
+                        onPlayPauseClick = {
+                            playbackViewModel.onAction(PlaybackAction.OnPlayPauseClick)
+                        },
+                        onPreviousClick = {
+                            playbackViewModel.onAction(PlaybackAction.OnPreviousClick)
+                        },
+                        onNextClick = {
+                            playbackViewModel.onAction(PlaybackAction.OnNextClick)
+                        },
+                        onQueueClick = {
+                            playbackViewModel.onAction(PlaybackAction.ToggleQueueSheet(!playbackUiState.isQueueSheetVisible))
+                        },
                         onClick = { onAction(SongsAction.OnMiniPlayerClick) }
                     )
                 }
@@ -219,7 +246,10 @@ fun SongsContent(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = Dimens.screenHorizontalPadding, vertical = Dimens.spaceSm),
+                                .padding(
+                                    horizontal = Dimens.screenHorizontalPadding,
+                                    vertical = Dimens.spaceSm
+                                ),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(
@@ -258,23 +288,40 @@ fun SongsContent(
                     // Actions Bar: Shuffle All, Sort, Filter
                     item(key = "songs_filter_bar") {
                         SongsFilterBar(
-                            onShuffleAllClick = { onAction(SongsAction.OnShuffleAllClick) },
-                            onSortClick = { onAction(SongsAction.OnSortClick) },
-                            onFilterClick = { onAction(SongsAction.OnFilterClick) },
+                            onShuffleAllClick = {
+                                if (uiState.songs.isNotEmpty()) {
+                                    playbackViewModel.onAction(PlaybackAction.ToggleShuffle)
+                                    playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.songs, 0))
+                                }
+                            },
+                            onSortClick = {
+                                onAction(SongsAction.OnSortClick)
+                            },
+                            onFilterClick = {
+                                onAction(SongsAction.OnFilterClick)
+                            },
                             sortText = uiState.sortOrder
                         )
                     }
 
                     // Songs List
-                    items(
+                    itemsIndexed(
                         items = uiState.songs,
-                        key = { it.id }
-                    ) { song ->
+                        key = { _, song -> song.id }
+                    ) { index, song ->
                         RecentlyPlayedSongItem(
                             song = song,
-                            onSongClick = { onAction(SongsAction.OnSongClick(it)) },
-                            onOptionsClick = { onAction(SongsAction.OnSongOptionsClick(it)) },
-                            modifier = Modifier.padding(horizontal = Dimens.screenHorizontalPadding, vertical = 2.dp)
+                            isPlaying = (song.id == playbackState.currentSongId && playbackState.isPlaying),
+                            onSongClick = {
+                                playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.songs, index))
+                            },
+                            onOptionsClick = {
+                                onAction(SongsAction.OnSongOptionsClick(song))
+                            },
+                            modifier = Modifier.padding(
+                                horizontal = Dimens.screenHorizontalPadding,
+                                vertical = 2.dp
+                            )
                         )
                     }
 

@@ -32,6 +32,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +50,9 @@ import com.dharmendar.waveethemusicplayer.R
 import com.dharmendar.waveethemusicplayer.ui.components.MiniPlayer
 import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_ALBUMS
 import com.dharmendar.waveethemusicplayer.ui.components.TopTabsNavigation
+import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackAction
+import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackUiState
+import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackViewModel
 import com.dharmendar.waveethemusicplayer.ui.screens.albums.components.AlbumCard
 import com.dharmendar.waveethemusicplayer.ui.screens.albums.components.AlbumsSyncFooter
 import com.dharmendar.waveethemusicplayer.ui.screens.albums.model.AlbumUi
@@ -58,13 +62,16 @@ import com.dharmendar.waveethemusicplayer.ui.theme.Dimens
 import com.dharmendar.waveethemusicplayer.ui.theme.PillShape
 import com.dharmendar.waveethemusicplayer.ui.theme.WaveeTheMusicPlayerTheme
 import com.dharmendar.waveethemusicplayer.ui.theme.WaveeTheme
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun AlbumsScreen(
     onNavigateToCategory: (Int) -> Unit,
+    onNavigateToAlbumDetail: (String) -> Unit = {},
     modifier: Modifier = Modifier,
-    viewModel: AlbumsViewModel = hiltViewModel()
+    viewModel: AlbumsViewModel = hiltViewModel(),
+    playbackViewModel: PlaybackViewModel
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -78,6 +85,9 @@ fun AlbumsScreen(
                 is AlbumsEvent.NavigateTo -> {
                     Toast.makeText(context, "Navigate: ${event.route}", Toast.LENGTH_SHORT).show()
                 }
+                is AlbumsEvent.NavigateToAlbumDetail -> {
+                    onNavigateToAlbumDetail(event.albumId)
+                }
             }
         }
     }
@@ -86,6 +96,7 @@ fun AlbumsScreen(
         uiState = uiState,
         onAction = viewModel::onAction,
         onNavigateToCategory = onNavigateToCategory,
+        playbackViewModel = playbackViewModel,
         modifier = modifier
     )
 }
@@ -95,9 +106,12 @@ fun AlbumsContent(
     uiState: AlbumsUiState,
     onAction: (AlbumsAction) -> Unit,
     onNavigateToCategory: (Int) -> Unit,
+    playbackViewModel: PlaybackViewModel,
     modifier: Modifier = Modifier
 ) {
     val colors = WaveeTheme.customColors
+    val playbackState by playbackViewModel.playbackState.collectAsState()
+    val playbackUi by playbackViewModel.uiState.collectAsState()
 
     Scaffold(
         modifier = modifier
@@ -121,7 +135,7 @@ fun AlbumsContent(
             }
         },
         bottomBar = {
-            if (uiState is AlbumsUiState.Content && uiState.currentlyPlayingSong != null) {
+            if (playbackState.currentSong != null) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -129,13 +143,15 @@ fun AlbumsContent(
                         .padding(horizontal = Dimens.screenHorizontalPadding, vertical = Dimens.spaceSm)
                 ) {
                     MiniPlayer(
-                        song = uiState.currentlyPlayingSong,
-                        isPlaying = uiState.isPlaying,
-                        progress = uiState.playbackProgress,
-                        onPlayPauseClick = { onAction(AlbumsAction.OnMiniPlayerPlayPauseClick) },
-                        onPreviousClick = { onAction(AlbumsAction.OnMiniPlayerPreviousClick) },
-                        onNextClick = { onAction(AlbumsAction.OnMiniPlayerNextClick) },
-                        onQueueClick = { onAction(AlbumsAction.OnMiniPlayerQueueClick) },
+                        songTitle = playbackState.currentSong ?: "",
+                        songArtist = playbackState.artist ?: "",
+                        artworkUri = playbackState.currentSongThumbnail,
+                        isPlaying = playbackState.isPlaying,
+                        progress = playbackUi.progress,
+                        onPlayPauseClick = { playbackViewModel.onAction(PlaybackAction.OnPlayPauseClick) },
+                        onPreviousClick = { playbackViewModel.onAction(PlaybackAction.OnPreviousClick) },
+                        onNextClick = { playbackViewModel.onAction(PlaybackAction.OnNextClick) },
+                        onQueueClick = { playbackViewModel.onAction(PlaybackAction.ToggleQueueSheet(!playbackUi.isQueueSheetVisible)) },
                         onClick = { onAction(AlbumsAction.OnMiniPlayerClick) }
                     )
                 }
@@ -393,39 +409,29 @@ private val sampleAlbums = listOf(
 private val sampleAlbumsContentState = AlbumsUiState.Content(
     albums = sampleAlbums,
     totalAlbumCount = 38,
-    sortOrder = "Name (A–Z)",
-    currentlyPlayingSong = SongUi(
-        id = "1",
-        title = "Midnight City",
-        artist = "M83",
-        album = "Hurry Up, We're Dreaming",
-        durationFormatted = "4:04",
-        isPlaying = true
-    ),
-    isPlaying = true,
-    playbackProgress = 0.35f
+    sortOrder = "Name (A–Z)"
 )
 
-@Preview(name = "Albums Content - Dark", showBackground = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
-@Composable
-fun AlbumsContentDarkPreview() {
-    WaveeTheMusicPlayerTheme(darkTheme = true) {
-        AlbumsContent(
-            uiState = sampleAlbumsContentState,
-            onAction = {},
-            onNavigateToCategory = {}
-        )
-    }
-}
-
-@Preview(name = "Albums Content - Light", showBackground = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_NO)
-@Composable
-fun AlbumsContentLightPreview() {
-    WaveeTheMusicPlayerTheme(darkTheme = false) {
-        AlbumsContent(
-            uiState = sampleAlbumsContentState,
-            onAction = {},
-            onNavigateToCategory = {}
-        )
-    }
-}
+//@Preview(name = "Albums Content - Dark", showBackground = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+//@Composable
+//fun AlbumsContentDarkPreview() {
+//    WaveeTheMusicPlayerTheme(darkTheme = true) {
+//        AlbumsContent(
+//            uiState = sampleAlbumsContentState,
+//            onAction = {},
+//            onNavigateToCategory = {}
+//        )
+//    }
+//}
+//
+//@Preview(name = "Albums Content - Light", showBackground = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_NO)
+//@Composable
+//fun AlbumsContentLightPreview() {
+//    WaveeTheMusicPlayerTheme(darkTheme = false) {
+//        AlbumsContent(
+//            uiState = sampleAlbumsContentState,
+//            onAction = {},
+//            onNavigateToCategory = {}
+//        )
+//    }
+//}

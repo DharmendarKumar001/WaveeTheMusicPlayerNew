@@ -2,7 +2,6 @@ package com.dharmendar.waveethemusicplayer.ui.screens.artists
 
 import androidx.compose.runtime.Immutable
 import com.dharmendar.waveethemusicplayer.ui.screens.artists.model.ArtistUi
-import com.dharmendar.waveethemusicplayer.ui.screens.home.model.SongUi
 
 sealed interface ArtistsUiState {
     data object Loading : ArtistsUiState
@@ -11,10 +10,7 @@ sealed interface ArtistsUiState {
     data class Content(
         val artists: List<ArtistUi>,
         val totalArtistCount: Int = 114,
-        val sortOrder: String = "Name (A–Z)",
-        val currentlyPlayingSong: SongUi? = null,
-        val isPlaying: Boolean = false,
-        val playbackProgress: Float = 0.35f
+        val sortOrder: String = "Name (A–Z)"
     ) : ArtistsUiState
 
     data object Empty : ArtistsUiState
@@ -30,10 +26,6 @@ sealed interface ArtistsAction {
     data object OnSearchClick : ArtistsAction
     data object OnSettingsClick : ArtistsAction
     data class OnCategoryTabClick(val index: Int) : ArtistsAction
-    data object OnMiniPlayerPlayPauseClick : ArtistsAction
-    data object OnMiniPlayerPreviousClick : ArtistsAction
-    data object OnMiniPlayerNextClick : ArtistsAction
-    data object OnMiniPlayerQueueClick : ArtistsAction
     data object OnMiniPlayerClick : ArtistsAction
     data object OnRetryClick : ArtistsAction
 }

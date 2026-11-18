@@ -1,7 +1,6 @@
 package com.dharmendar.waveethemusicplayer.ui.screens.playlists
 
 import androidx.compose.runtime.Immutable
-import com.dharmendar.waveethemusicplayer.ui.screens.home.model.SongUi
 import com.dharmendar.waveethemusicplayer.ui.screens.playlists.model.PlaylistUi
 
 sealed interface PlaylistsUiState {
@@ -11,9 +10,6 @@ sealed interface PlaylistsUiState {
     data class Content(
         val playlists: List<PlaylistUi>,
         val totalPlaylistCount: Int = 14,
-        val currentlyPlayingSong: SongUi? = null,
-        val isPlaying: Boolean = false,
-        val playbackProgress: Float = 0.35f,
         val sortOrder: String = "Recent",
         val syncErrorsCount: Int = 12
     ) : PlaylistsUiState
@@ -34,10 +30,6 @@ sealed interface PlaylistsAction {
     data object OnSearchClick : PlaylistsAction
     data object OnSettingsClick : PlaylistsAction
     data class OnCategoryTabClick(val index: Int) : PlaylistsAction
-    data object OnMiniPlayerPlayPauseClick : PlaylistsAction
-    data object OnMiniPlayerPreviousClick : PlaylistsAction
-    data object OnMiniPlayerNextClick : PlaylistsAction
-    data object OnMiniPlayerQueueClick : PlaylistsAction
     data object OnMiniPlayerClick : PlaylistsAction
     data object OnRetryClick : PlaylistsAction
 }

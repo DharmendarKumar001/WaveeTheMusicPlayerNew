@@ -29,7 +29,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackAction
+import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackViewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,6 +52,7 @@ import com.dharmendar.waveethemusicplayer.ui.screens.artistdetail.components.Art
 import com.dharmendar.waveethemusicplayer.ui.screens.artistdetail.components.PopularSongItem
 import com.dharmendar.waveethemusicplayer.ui.screens.artists.model.ArtistUi
 import com.dharmendar.waveethemusicplayer.ui.screens.home.model.SongUi
+import com.dharmendar.waveethemusicplayer.ui.screens.home.model.toSong
 import com.dharmendar.waveethemusicplayer.ui.theme.Dimens
 import com.dharmendar.waveethemusicplayer.ui.theme.PillShape
 import com.dharmendar.waveethemusicplayer.ui.theme.WaveeTheMusicPlayerTheme
@@ -59,7 +63,8 @@ import kotlinx.coroutines.flow.collectLatest
 fun ArtistDetailScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: ArtistDetailViewModel = hiltViewModel()
+    viewModel: ArtistDetailViewModel = hiltViewModel(),
+    playbackViewModel: PlaybackViewModel
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -83,6 +88,7 @@ fun ArtistDetailScreen(
     ArtistDetailContent(
         uiState = uiState,
         onAction = viewModel::onAction,
+        playbackViewModel = playbackViewModel,
         modifier = modifier
     )
 }
@@ -91,9 +97,12 @@ fun ArtistDetailScreen(
 fun ArtistDetailContent(
     uiState: ArtistDetailUiState,
     onAction: (ArtistDetailAction) -> Unit,
+    playbackViewModel: PlaybackViewModel,
     modifier: Modifier = Modifier
 ) {
     val colors = WaveeTheme.customColors
+    val playbackState by playbackViewModel.playbackState.collectAsState()
+    val playbackUi by playbackViewModel.uiState.collectAsState()
 
     Scaffold(
         modifier = modifier
@@ -113,7 +122,7 @@ fun ArtistDetailContent(
             }
         },
         bottomBar = {
-            if (uiState is ArtistDetailUiState.Content && uiState.currentlyPlayingSong != null) {
+            if (playbackState.currentSong != null) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -121,13 +130,15 @@ fun ArtistDetailContent(
                         .padding(horizontal = Dimens.screenHorizontalPadding, vertical = Dimens.spaceSm)
                 ) {
                     MiniPlayer(
-                        song = uiState.currentlyPlayingSong,
-                        isPlaying = uiState.isPlaying,
-                        progress = uiState.playbackProgress,
-                        onPlayPauseClick = { onAction(ArtistDetailAction.OnMiniPlayerPlayPauseClick) },
-                        onPreviousClick = { onAction(ArtistDetailAction.OnMiniPlayerPreviousClick) },
-                        onNextClick = { onAction(ArtistDetailAction.OnMiniPlayerNextClick) },
-                        onQueueClick = { onAction(ArtistDetailAction.OnMiniPlayerQueueClick) },
+                        songTitle = playbackState.currentSong ?: "",
+                        songArtist = playbackState.artist ?: "",
+                        artworkUri = playbackState.currentSongThumbnail,
+                        isPlaying = playbackState.isPlaying,
+                        progress = playbackUi.progress,
+                        onPlayPauseClick = { playbackViewModel.onAction(PlaybackAction.OnPlayPauseClick) },
+                        onPreviousClick = { playbackViewModel.onAction(PlaybackAction.OnPreviousClick) },
+                        onNextClick = { playbackViewModel.onAction(PlaybackAction.OnNextClick) },
+                        onQueueClick = { playbackViewModel.onAction(PlaybackAction.ToggleQueueSheet(!playbackUi.isQueueSheetVisible)) },
                         onClick = { onAction(ArtistDetailAction.OnMiniPlayerClick) }
                     )
                 }
@@ -227,8 +238,17 @@ fun ArtistDetailContent(
                     // Action Buttons: Play All, Shuffle, Favorite
                     item(key = "artist_action_buttons") {
                         ArtistActionButtonsBar(
-                            onPlayAllClick = { onAction(ArtistDetailAction.OnPlayAllClick) },
-                            onShuffleClick = { onAction(ArtistDetailAction.OnShuffleClick) },
+                            onPlayAllClick = {
+                                if (uiState.popularSongs.isNotEmpty()) {
+                                    playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.popularSongs, 0))
+                                }
+                            },
+                            onShuffleClick = {
+                                if (uiState.popularSongs.isNotEmpty()) {
+                                    playbackViewModel.onAction(PlaybackAction.ToggleShuffle)
+                                    playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.popularSongs, 0))
+                                }
+                            },
                             isFavorite = uiState.isFavorite,
                             onToggleFavoriteClick = { onAction(ArtistDetailAction.OnToggleFavoriteClick) }
                         )
@@ -284,7 +304,10 @@ fun ArtistDetailContent(
                         PopularSongItem(
                             rank = index + 1,
                             song = song,
-                            onSongClick = { onAction(ArtistDetailAction.OnSongClick(it)) },
+                            isPlaying = (song.id == playbackState.currentSongId && playbackState.isPlaying),
+                            onSongClick = {
+                                playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.popularSongs, index))
+                            },
                             onOptionsClick = { onAction(ArtistDetailAction.OnSongOptionsClick(it)) },
                             modifier = Modifier.padding(horizontal = Dimens.screenHorizontalPadding, vertical = 2.dp)
                         )
@@ -308,41 +331,38 @@ private val sampleArtist = ArtistUi(
 )
 
 private val samplePopularSongs = listOf(
-    SongUi(id = "m1", title = "Midnight City", artist = "M83", album = "Hurry Up, We're Dreaming", durationFormatted = "4:04", isPlaying = true, audioQuality = "FLAC"),
-    SongUi(id = "m2", title = "Wait", artist = "M83", album = "Hurry Up, We're Dreaming", durationFormatted = "5:45", isPlaying = false),
-    SongUi(id = "m3", title = "Reunion", artist = "M83", album = "Hurry Up, We're Dreaming", durationFormatted = "3:55", isPlaying = false),
-    SongUi(id = "m4", title = "Oceans Nipper", artist = "M83", album = "Fantasy", durationFormatted = "4:12", isPlaying = false),
-    SongUi(id = "m5", title = "Do It, Try It", artist = "M83", album = "Junk", durationFormatted = "3:43", isPlaying = false),
-    SongUi(id = "m6", title = "My Tears Are Becoming a Sea", artist = "M83", album = "Hurry Up, We're Dreaming", durationFormatted = "2:31", isPlaying = false)
+    SongUi(id = 1L, title = "Midnight City", artist = "M83", album = "Hurry Up, We're Dreaming", durationFormatted = "4:04", isPlaying = true, audioQuality = "FLAC"),
+    SongUi(id = 2L, title = "Wait", artist = "M83", album = "Hurry Up, We're Dreaming", durationFormatted = "5:45", isPlaying = false),
+    SongUi(id = 3L, title = "Reunion", artist = "M83", album = "Hurry Up, We're Dreaming", durationFormatted = "3:55", isPlaying = false),
+    SongUi(id = 4L, title = "Oceans Nipper", artist = "M83", album = "Fantasy", durationFormatted = "4:12", isPlaying = false),
+    SongUi(id = 5L, title = "Do It, Try It", artist = "M83", album = "Junk", durationFormatted = "3:43", isPlaying = false),
+    SongUi(id = 6L, title = "My Tears Are Becoming a Sea", artist = "M83", album = "Hurry Up, We're Dreaming", durationFormatted = "2:31", isPlaying = false)
 )
 
 private val sampleContentState = ArtistDetailUiState.Content(
     artist = sampleArtist,
-    popularSongs = samplePopularSongs,
-    isFavorite = false,
-    currentlyPlayingSong = samplePopularSongs[0],
-    isPlaying = true,
-    playbackProgress = 0.35f
+    popularSongs = samplePopularSongs.map { it.toSong() },
+    isFavorite = false
 )
 
-@Preview(name = "Artist Detail - Dark", showBackground = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
-@Composable
-fun ArtistDetailContentDarkPreview() {
-    WaveeTheMusicPlayerTheme(darkTheme = true) {
-        ArtistDetailContent(
-            uiState = sampleContentState,
-            onAction = {}
-        )
-    }
-}
-
-@Preview(name = "Artist Detail - Light", showBackground = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_NO)
-@Composable
-fun ArtistDetailContentLightPreview() {
-    WaveeTheMusicPlayerTheme(darkTheme = false) {
-        ArtistDetailContent(
-            uiState = sampleContentState,
-            onAction = {}
-        )
-    }
-}
+//@Preview(name = "Artist Detail - Dark", showBackground = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+//@Composable
+//fun ArtistDetailContentDarkPreview() {
+//    WaveeTheMusicPlayerTheme(darkTheme = true) {
+//        ArtistDetailContent(
+//            uiState = sampleContentState,
+//            onAction = {}
+//        )
+//    }
+//}
+//
+//@Preview(name = "Artist Detail - Light", showBackground = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_NO)
+//@Composable
+//fun ArtistDetailContentLightPreview() {
+//    WaveeTheMusicPlayerTheme(darkTheme = false) {
+//        ArtistDetailContent(
+//            uiState = sampleContentState,
+//            onAction = {}
+//        )
+//    }
+//}

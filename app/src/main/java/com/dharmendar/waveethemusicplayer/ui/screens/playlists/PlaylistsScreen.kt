@@ -32,7 +32,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackAction
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,7 +43,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,15 +50,13 @@ import com.dharmendar.waveethemusicplayer.R
 import com.dharmendar.waveethemusicplayer.ui.components.MiniPlayer
 import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_PLAYLISTS
 import com.dharmendar.waveethemusicplayer.ui.components.TopTabsNavigation
+import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackViewModel
 import com.dharmendar.waveethemusicplayer.ui.screens.home.components.HomeTopBar
-import com.dharmendar.waveethemusicplayer.ui.screens.home.model.SongUi
 import com.dharmendar.waveethemusicplayer.ui.screens.playlists.components.CreatePlaylistCard
 import com.dharmendar.waveethemusicplayer.ui.screens.playlists.components.FolderAutoSyncCard
 import com.dharmendar.waveethemusicplayer.ui.screens.playlists.components.PlaylistItemCard
-import com.dharmendar.waveethemusicplayer.ui.screens.playlists.model.PlaylistUi
 import com.dharmendar.waveethemusicplayer.ui.theme.Dimens
 import com.dharmendar.waveethemusicplayer.ui.theme.PillShape
-import com.dharmendar.waveethemusicplayer.ui.theme.WaveeTheMusicPlayerTheme
 import com.dharmendar.waveethemusicplayer.ui.theme.WaveeTheme
 import kotlinx.coroutines.flow.collectLatest
 
@@ -65,7 +64,8 @@ import kotlinx.coroutines.flow.collectLatest
 fun PlaylistsScreen(
     onNavigateToCategory: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: PlaylistsViewModel = hiltViewModel()
+    viewModel: PlaylistsViewModel = hiltViewModel(),
+    playbackViewModel: PlaybackViewModel
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -87,6 +87,7 @@ fun PlaylistsScreen(
         uiState = uiState,
         onAction = viewModel::onAction,
         onNavigateToCategory = onNavigateToCategory,
+        playbackViewModel = playbackViewModel,
         modifier = modifier
     )
 }
@@ -96,9 +97,12 @@ fun PlaylistsContent(
     uiState: PlaylistsUiState,
     onAction: (PlaylistsAction) -> Unit,
     onNavigateToCategory: (Int) -> Unit,
+    playbackViewModel: PlaybackViewModel,
     modifier: Modifier = Modifier
 ) {
     val colors = WaveeTheme.customColors
+    val playbackState by playbackViewModel.playbackState.collectAsState()
+    val playbackUi by playbackViewModel.uiState.collectAsState()
 
     Scaffold(
         modifier = modifier
@@ -122,7 +126,7 @@ fun PlaylistsContent(
             }
         },
         bottomBar = {
-            if (uiState is PlaylistsUiState.Content && uiState.currentlyPlayingSong != null) {
+            if (playbackState.currentSong != null) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -130,13 +134,15 @@ fun PlaylistsContent(
                         .padding(horizontal = Dimens.screenHorizontalPadding, vertical = Dimens.spaceSm)
                 ) {
                     MiniPlayer(
-                        song = uiState.currentlyPlayingSong,
-                        isPlaying = uiState.isPlaying,
-                        progress = uiState.playbackProgress,
-                        onPlayPauseClick = { onAction(PlaylistsAction.OnMiniPlayerPlayPauseClick) },
-                        onPreviousClick = { onAction(PlaylistsAction.OnMiniPlayerPreviousClick) },
-                        onNextClick = { onAction(PlaylistsAction.OnMiniPlayerNextClick) },
-                        onQueueClick = { onAction(PlaylistsAction.OnMiniPlayerQueueClick) },
+                        songTitle = playbackState.currentSong ?: "",
+                        songArtist = playbackState.artist ?: "",
+                        artworkUri = playbackState.currentSongThumbnail,
+                        isPlaying = playbackState.isPlaying,
+                        progress = playbackUi.progress,
+                        onPlayPauseClick = { playbackViewModel.onAction(PlaybackAction.OnPlayPauseClick) },
+                        onPreviousClick = { playbackViewModel.onAction(PlaybackAction.OnPreviousClick) },
+                        onNextClick = { playbackViewModel.onAction(PlaybackAction.OnNextClick) },
+                        onQueueClick = { playbackViewModel.onAction(PlaybackAction.ToggleQueueSheet(!playbackUi.isQueueSheetVisible)) },
                         onClick = { onAction(PlaylistsAction.OnMiniPlayerClick) }
                     )
                 }

@@ -1,20 +1,17 @@
 package com.dharmendar.waveethemusicplayer.ui.screens.home
 
 import androidx.compose.runtime.Immutable
-import com.dharmendar.waveethemusicplayer.ui.screens.home.model.SongUi
+import com.dharmendar.waveethemusicplayer.domain.model.Audio
 
 sealed interface HomeUiState {
     data object Loading : HomeUiState
 
     @Immutable
     data class Content(
-        val lastAdded: List<SongUi>,
-        val favorites: List<SongUi>,
-        val mostPlayed: List<SongUi>,
-        val recentlyPlayed: List<SongUi>,
-        val currentlyPlayingSong: SongUi? = null,
-        val isPlaying: Boolean = false,
-        val playbackProgress: Float = 0.35f,
+        val lastAdded: List<Audio>,
+        val favorites: List<Audio>,
+        val mostPlayed: List<Audio>,
+        val recentlyPlayed: List<Audio>,
         val selectedCategoryIndex: Int = 0
     ) : HomeUiState
 
@@ -25,19 +22,15 @@ sealed interface HomeUiState {
 }
 
 sealed interface HomeAction {
-    data class OnSongClick(val song: SongUi) : HomeAction
-    data class OnPlaySongClick(val song: SongUi) : HomeAction
-    data class OnFavoriteClick(val song: SongUi) : HomeAction
-    data class OnSongOptionsClick(val song: SongUi) : HomeAction
+    data class OnSongClick(val song: Audio) : HomeAction
+    data class OnPlaySongClick(val song: Audio) : HomeAction
+    data class OnFavoriteClick(val song: Audio) : HomeAction
+    data class OnSongOptionsClick(val song: Audio) : HomeAction
     data class OnCategoryTabClick(val index: Int) : HomeAction
     data class OnSeeAllClick(val sectionTitle: String) : HomeAction
     data object OnFilterClick : HomeAction
     data object OnSearchClick : HomeAction
     data object OnSettingsClick : HomeAction
-    data object OnMiniPlayerPlayPauseClick : HomeAction
-    data object OnMiniPlayerPreviousClick : HomeAction
-    data object OnMiniPlayerNextClick : HomeAction
-    data object OnMiniPlayerQueueClick : HomeAction
     data object OnMiniPlayerClick : HomeAction
     data object OnRetryClick : HomeAction
 }

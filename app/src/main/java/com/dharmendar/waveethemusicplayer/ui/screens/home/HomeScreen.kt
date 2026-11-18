@@ -1,6 +1,11 @@
 package com.dharmendar.waveethemusicplayer.ui.screens.home
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,30 +30,34 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dharmendar.waveethemusicplayer.R
 import com.dharmendar.waveethemusicplayer.ui.components.MiniPlayer
 import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_FOR_YOU
 import com.dharmendar.waveethemusicplayer.ui.components.TopTabsNavigation
+import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackAction
+import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackViewModel
 import com.dharmendar.waveethemusicplayer.ui.screens.home.components.FavoriteSongCard
 import com.dharmendar.waveethemusicplayer.ui.screens.home.components.HomeTopBar
 import com.dharmendar.waveethemusicplayer.ui.screens.home.components.LastAddedCard
 import com.dharmendar.waveethemusicplayer.ui.screens.home.components.MostPlayedSongItem
 import com.dharmendar.waveethemusicplayer.ui.screens.home.components.RecentlyPlayedSongItem
 import com.dharmendar.waveethemusicplayer.ui.screens.home.components.SectionHeader
-import com.dharmendar.waveethemusicplayer.ui.screens.home.model.SongUi
 import com.dharmendar.waveethemusicplayer.ui.theme.Dimens
-import com.dharmendar.waveethemusicplayer.ui.theme.WaveeTheMusicPlayerTheme
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -56,10 +65,59 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     onNavigateToCategory: (Int) -> Unit = {},
     onNavigateToFavorites: () -> Unit = {},
-    viewModel: HomeViewModel = hiltViewModel()
+    viewModel: HomeViewModel = hiltViewModel(),
+    playbackViewModel: PlaybackViewModel
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+
+
+    var isNotificationPermissionGranted by remember { mutableStateOf(false) }
+    var isStoragePermissionGranted by remember { mutableStateOf(false) }
+
+    val notificationLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        isNotificationPermissionGranted = isGranted
+    }
+
+    val storageLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        isStoragePermissionGranted = isGranted
+    }
+
+    LaunchedEffect(isNotificationPermissionGranted) {
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.TIRAMISU) return@LaunchedEffect
+
+        if (ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    LaunchedEffect(isStoragePermissionGranted) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (
+                ContextCompat.checkSelfPermission(
+                    context, Manifest.permission.READ_MEDIA_AUDIO
+                ) == PackageManager.PERMISSION_GRANTED
+            ) return@LaunchedEffect
+
+            storageLauncher.launch(Manifest.permission.READ_MEDIA_AUDIO)
+        }else{
+            if (
+                ContextCompat.checkSelfPermission(
+                    context, Manifest.permission.READ_EXTERNAL_STORAGE
+                ) == PackageManager.PERMISSION_GRANTED
+            ) return@LaunchedEffect
+
+            storageLauncher.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.events.collectLatest { event ->
@@ -67,11 +125,13 @@ fun HomeScreen(
                 is HomeEvent.ShowToast -> {
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
                 }
+
                 is HomeEvent.NavigateTo -> {
                     if (event.route == "favorites") {
                         onNavigateToFavorites()
                     } else {
-                        Toast.makeText(context, "Navigate: ${event.route}", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Navigate: ${event.route}", Toast.LENGTH_SHORT)
+                            .show()
                     }
                 }
             }
@@ -81,13 +141,18 @@ fun HomeScreen(
     HomeContent(
         uiState = uiState,
         onAction = { action ->
-            if (action is HomeAction.OnSeeAllClick && action.sectionTitle.contains("Favour", ignoreCase = true)) {
+            if (action is HomeAction.OnSeeAllClick && action.sectionTitle.contains(
+                    "Favour",
+                    ignoreCase = true
+                )
+            ) {
                 onNavigateToFavorites()
             } else {
                 viewModel.onAction(action)
             }
         },
         onNavigateToCategory = onNavigateToCategory,
+        playbackViewModel = playbackViewModel,
         modifier = modifier
     )
 }
@@ -97,8 +162,12 @@ fun HomeContent(
     uiState: HomeUiState,
     onAction: (HomeAction) -> Unit,
     modifier: Modifier = Modifier,
-    onNavigateToCategory: (Int) -> Unit = {}
+    onNavigateToCategory: (Int) -> Unit = {},
+    playbackViewModel: PlaybackViewModel
 ) {
+    val playbackState by playbackViewModel.playbackState.collectAsState()
+    val playbackUi by playbackViewModel.uiState.collectAsState()
+
     Scaffold(
         modifier = modifier
             .fillMaxSize()
@@ -115,7 +184,8 @@ fun HomeContent(
                     onSettingsClick = { onAction(HomeAction.OnSettingsClick) }
                 )
                 TopTabsNavigation(
-                    selectedCategoryIndex = (uiState as? HomeUiState.Content)?.selectedCategoryIndex ?: TAB_INDEX_FOR_YOU,
+                    selectedCategoryIndex = (uiState as? HomeUiState.Content)?.selectedCategoryIndex
+                        ?: TAB_INDEX_FOR_YOU,
                     onCategorySelected = { index ->
                         onAction(HomeAction.OnCategoryTabClick(index))
                         onNavigateToCategory(index)
@@ -124,21 +194,32 @@ fun HomeContent(
             }
         },
         bottomBar = {
-            if (uiState is HomeUiState.Content && uiState.currentlyPlayingSong != null) {
+            if (playbackState.currentSong != null) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = Dimens.screenHorizontalPadding, vertical = Dimens.spaceSm)
+                        .padding(
+                            horizontal = Dimens.screenHorizontalPadding,
+                            vertical = Dimens.spaceSm
+                        )
                 ) {
                     MiniPlayer(
-                        song = uiState.currentlyPlayingSong,
-                        isPlaying = uiState.isPlaying,
-                        progress = uiState.playbackProgress,
-                        onPlayPauseClick = { onAction(HomeAction.OnMiniPlayerPlayPauseClick) },
-                        onPreviousClick = { onAction(HomeAction.OnMiniPlayerPreviousClick) },
-                        onNextClick = { onAction(HomeAction.OnMiniPlayerNextClick) },
-                        onQueueClick = { onAction(HomeAction.OnMiniPlayerQueueClick) },
+                        songTitle = playbackState.currentSong ?: "",
+                        songArtist = playbackState.artist ?: "",
+                        artworkUri = playbackState.currentSongThumbnail,
+                        isPlaying = playbackState.isPlaying,
+                        progress = playbackUi.progress,
+                        onPlayPauseClick = { playbackViewModel.onAction(PlaybackAction.OnPlayPauseClick) },
+                        onPreviousClick = { playbackViewModel.onAction(PlaybackAction.OnPreviousClick) },
+                        onNextClick = { playbackViewModel.onAction(PlaybackAction.OnNextClick) },
+                        onQueueClick = {
+                            playbackViewModel.onAction(
+                                PlaybackAction.ToggleQueueSheet(
+                                    !playbackUi.isQueueSheetVisible
+                                )
+                            )
+                        },
                         onClick = { onAction(HomeAction.OnMiniPlayerClick) }
                     )
                 }
@@ -242,14 +323,14 @@ fun HomeContent(
                             contentPadding = PaddingValues(horizontal = Dimens.screenHorizontalPadding),
                             horizontalArrangement = Arrangement.spacedBy(Dimens.itemSpacing)
                         ) {
-                            items(
+                            itemsIndexed(
                                 items = uiState.lastAdded,
-                                key = { it.id }
-                            ) { song ->
+                                key = { _, song -> song.id }
+                            ) { index, song ->
                                 LastAddedCard(
                                     song = song,
-                                    onSongClick = { onAction(HomeAction.OnSongClick(it)) },
-                                    onPlayClick = { onAction(HomeAction.OnPlaySongClick(it)) }
+                                    onSongClick = { playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.lastAdded, index)) },
+                                    onPlayClick = { playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.lastAdded, index)) }
                                 )
                             }
                         }
@@ -270,13 +351,13 @@ fun HomeContent(
                             contentPadding = PaddingValues(horizontal = Dimens.screenHorizontalPadding),
                             horizontalArrangement = Arrangement.spacedBy(Dimens.itemSpacing)
                         ) {
-                            items(
+                            itemsIndexed(
                                 items = uiState.favorites,
-                                key = { it.id }
-                            ) { song ->
+                                key = { _, song -> song.id }
+                            ) { index, song ->
                                 FavoriteSongCard(
                                     song = song,
-                                    onSongClick = { onAction(HomeAction.OnSongClick(it)) },
+                                    onSongClick = { playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.favorites, index)) },
                                     onFavoriteClick = { onAction(HomeAction.OnFavoriteClick(it)) }
                                 )
                             }
@@ -301,7 +382,10 @@ fun HomeContent(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = Dimens.screenHorizontalPadding, vertical = 4.dp),
+                                .padding(
+                                    horizontal = Dimens.screenHorizontalPadding,
+                                    vertical = 4.dp
+                                ),
                             horizontalArrangement = Arrangement.spacedBy(Dimens.itemSpacing)
                         ) {
                             chunk.forEachIndexed { itemIndex, song ->
@@ -311,7 +395,7 @@ fun HomeContent(
                                     MostPlayedSongItem(
                                         rank = rankFormatted,
                                         song = song,
-                                        onSongClick = { onAction(HomeAction.OnSongClick(it)) }
+                                        onSongClick = { playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.mostPlayed, rankIndex - 1)) }
                                     )
                                 }
                             }
@@ -336,15 +420,19 @@ fun HomeContent(
                         )
                     }
 
-                    items(
+                    itemsIndexed(
                         items = uiState.recentlyPlayed,
-                        key = { it.id }
-                    ) { song ->
+                        key = { _, song -> song.id }
+                    ) { index, song ->
                         RecentlyPlayedSongItem(
                             song = song,
-                            onSongClick = { onAction(HomeAction.OnSongClick(it)) },
+                            isPlaying = (song.id == playbackState.currentSongId && playbackState.isPlaying),
+                            onSongClick = { playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.recentlyPlayed, index)) },
                             onOptionsClick = { onAction(HomeAction.OnSongOptionsClick(it)) },
-                            modifier = Modifier.padding(horizontal = Dimens.screenHorizontalPadding, vertical = 2.dp)
+                            modifier = Modifier.padding(
+                                horizontal = Dimens.screenHorizontalPadding,
+                                vertical = 2.dp
+                            )
                         )
                     }
                 }

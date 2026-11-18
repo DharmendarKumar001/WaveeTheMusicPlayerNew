@@ -19,6 +19,9 @@ sealed interface Screen {
     data object Albums : Screen
 
     @Serializable
+    data class AlbumDetail(val albumId: String) : Screen
+
+    @Serializable
     data object Playlists : Screen
 
     @Serializable

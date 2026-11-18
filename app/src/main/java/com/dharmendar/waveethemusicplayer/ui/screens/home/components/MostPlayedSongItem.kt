@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.dharmendar.waveethemusicplayer.R
+import com.dharmendar.waveethemusicplayer.domain.model.Audio
 import com.dharmendar.waveethemusicplayer.ui.components.WaveeArtworkPlaceholder
 import com.dharmendar.waveethemusicplayer.ui.screens.home.model.SongUi
 import com.dharmendar.waveethemusicplayer.ui.theme.Dimens
@@ -35,8 +36,9 @@ import com.dharmendar.waveethemusicplayer.ui.theme.WaveeTheme
 @Composable
 fun MostPlayedSongItem(
     rank: String,
-    song: SongUi,
-    onSongClick: (SongUi) -> Unit,
+    song: Audio,
+//    song: SongUi,
+    onSongClick: (Audio) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = WaveeTheme.customColors
@@ -63,6 +65,7 @@ fun MostPlayedSongItem(
         // Artwork
         WaveeArtworkPlaceholder(
             modifier = Modifier.size(Dimens.smallTrackArtworkSize),
+            artworkUri = song.artworkUri,
             cornerRadius = 8.dp,
             gradientColors = listOf(Color(0xFF262638), Color(0xFF1B1B26))
         )
@@ -96,8 +99,9 @@ fun MostPlayedSongItem(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
                 Text(
-                    text = song.playCountFormatted,
+                    text = "${song.playCount} plays",
                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.primaryContainer,
                     maxLines = 1
