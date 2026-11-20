@@ -5,21 +5,20 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.dharmendar.waveethemusicplayer.data.local.room.favourite.FavouriteDao
 import com.dharmendar.waveethemusicplayer.data.local.room.favourite.FavouriteEntity
+import com.dharmendar.waveethemusicplayer.data.local.room.playlist.PlaylistConverters
 import com.dharmendar.waveethemusicplayer.data.local.room.playlist.PlaylistDao
 import com.dharmendar.waveethemusicplayer.data.local.room.playlist.PlaylistEntity
-import com.dharmendar.waveethemusicplayer.data.local.room.playlist.PlaylistSongEntity
 
-@Database(entities = [
-//    WaveeEntity::class,
-    FavouriteEntity::class,
-    PlaylistEntity::class,
-    PlaylistSongEntity::class,
-//    QueueItem::class
-], version = 1, exportSchema = true)
-@TypeConverters
+@Database(
+    entities = [
+        FavouriteEntity::class,
+        PlaylistEntity::class
+    ],
+    version = 2,
+    exportSchema = true
+)
+@TypeConverters(PlaylistConverters::class)
 abstract class WaveeDatabase : RoomDatabase() {
-//    abstract fun waveeDao(): WaveeDao
     abstract fun favouriteDao(): FavouriteDao
     abstract fun playlistDao(): PlaylistDao
-//    abstract fun queueDao(): QueueDao
 }

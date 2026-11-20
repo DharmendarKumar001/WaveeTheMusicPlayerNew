@@ -12,3 +12,4 @@ fun MediaStoreAudio.toDomain() = Audio(
     uri = uri,
     artworkUri = thumbnail
 )
+

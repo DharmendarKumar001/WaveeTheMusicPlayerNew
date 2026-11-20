@@ -42,7 +42,7 @@ When I attach a screenshot, do this in order:
    2. `ViewModel`
    3. Reusable components
    4. Stateless `Content` composable
-   5. Stateful `Screen` composable (wires ViewModel)
+   5. Stateful `NavRoutes` composable (wires ViewModel)
    6. `@Preview`s
 4. **Match the screenshot closely**: spacing, corner radius, font sizes/weights, alignment, elevation, and icon style. Estimate dp/sp values consistently (use multiples of 4dp).
 5. **Don't invent features** that are not in the screenshot. If something is unclear, make a reasonable assumption, mark it with `// ASSUMPTION:` and list it at the end.

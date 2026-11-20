@@ -11,10 +11,10 @@ data class ArtistUi(
     val albumCount: Int = 6,
     val genre: String = "Electronic • Synthpop",
     val bio: String = "French electronic music project formed in Antibes by Anthony Gonzalez, known for expansive synth-driven soundscapes and cinematic dream pop.",
-    val trackCountFormatted: String = "$trackCount tracks",
-    val statsFormatted: String = "$albumCount Albums • $trackCount Songs • $genre",
     val artworkUri: String? = null,
-    val isVerified: Boolean = true
+    val isVerified: Boolean = true,
+    val statsFormatted: String = "$albumCount Albums • $trackCount Songs • $genre",
+    val trackCountFormatted: String = "$trackCount tracks"
 )
 
 fun Artist.toUi(): ArtistUi = ArtistUi(
@@ -24,8 +24,8 @@ fun Artist.toUi(): ArtistUi = ArtistUi(
     albumCount = albumCount,
     genre = genre,
     bio = bio,
-    trackCountFormatted = "$trackCount tracks",
-    statsFormatted = "$albumCount Albums • $trackCount Songs • $genre",
     artworkUri = artworkUri,
-    isVerified = isVerified
+    isVerified = isVerified,
+    statsFormatted = "$albumCount Albums • $trackCount Songs • $genre",
+    trackCountFormatted = "$trackCount tracks"
 )

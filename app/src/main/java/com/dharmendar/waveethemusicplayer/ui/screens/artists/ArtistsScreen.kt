@@ -26,8 +26,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuItemColors
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,9 +51,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dharmendar.waveethemusicplayer.R
+import com.dharmendar.waveethemusicplayer.domain.model.SortOrder
 import com.dharmendar.waveethemusicplayer.ui.components.MiniPlayer
+import com.dharmendar.waveethemusicplayer.ui.components.SortDropDown
 import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_ARTISTS
 import com.dharmendar.waveethemusicplayer.ui.components.TopTabsNavigation
+import com.dharmendar.waveethemusicplayer.ui.mapper.toDisplayName
 import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackViewModel
 import com.dharmendar.waveethemusicplayer.ui.screens.artists.components.ArtistCard
 import com.dharmendar.waveethemusicplayer.ui.screens.artists.components.MissingArtistCard
@@ -68,11 +74,13 @@ fun ArtistsScreen(
     modifier: Modifier = Modifier,
     onNavigateToCategory: (Int) -> Unit,
     onNavigateToArtistDetail: (String) -> Unit = {},
-    viewModel: ArtistsViewModel = hiltViewModel(),
+    viewModel: ArtistsViewModel,
     playbackViewModel: PlaybackViewModel
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+
+    val selectedSortOrder by viewModel.selectedSortOrder.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         viewModel.events.collectLatest { event ->
@@ -80,9 +88,11 @@ fun ArtistsScreen(
                 is ArtistsEvent.ShowToast -> {
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
                 }
+
                 is ArtistsEvent.NavigateTo -> {
                     Toast.makeText(context, "Navigate: ${event.route}", Toast.LENGTH_SHORT).show()
                 }
+
                 is ArtistsEvent.NavigateToArtistDetail -> {
                     onNavigateToArtistDetail(event.artistId)
                 }
@@ -92,6 +102,8 @@ fun ArtistsScreen(
 
     ArtistsContent(
         uiState = uiState,
+        selectedSortOrder = selectedSortOrder,
+        showSortOrderDropDown = viewModel.showSortDropDown,
         onAction = viewModel::onAction,
         onNavigateToCategory = onNavigateToCategory,
         playbackViewModel = playbackViewModel,
@@ -101,11 +113,13 @@ fun ArtistsScreen(
 
 @Composable
 fun ArtistsContent(
+    modifier: Modifier = Modifier,
     uiState: ArtistsUiState,
+    showSortOrderDropDown: Boolean = false,
+    selectedSortOrder: SortOrder,
     onAction: (ArtistsAction) -> Unit,
     onNavigateToCategory: (Int) -> Unit,
     playbackViewModel: PlaybackViewModel,
-    modifier: Modifier = Modifier
 ) {
     val colors = WaveeTheme.customColors
     val playbackState by playbackViewModel.playbackState.collectAsState()
@@ -138,7 +152,10 @@ fun ArtistsContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = Dimens.screenHorizontalPadding, vertical = Dimens.spaceSm)
+                        .padding(
+                            horizontal = Dimens.screenHorizontalPadding,
+                            vertical = Dimens.spaceSm
+                        )
                 ) {
                     MiniPlayer(
                         songTitle = playbackState.currentSong ?: "",
@@ -149,7 +166,13 @@ fun ArtistsContent(
                         onPlayPauseClick = { playbackViewModel.onAction(PlaybackAction.OnPlayPauseClick) },
                         onPreviousClick = { playbackViewModel.onAction(PlaybackAction.OnPreviousClick) },
                         onNextClick = { playbackViewModel.onAction(PlaybackAction.OnNextClick) },
-                        onQueueClick = { playbackViewModel.onAction(PlaybackAction.ToggleQueueSheet(!playbackUi.isQueueSheetVisible)) },
+                        onQueueClick = {
+                            playbackViewModel.onAction(
+                                PlaybackAction.ToggleQueueSheet(
+                                    !playbackUi.isQueueSheetVisible
+                                )
+                            )
+                        },
                         onClick = { onAction(ArtistsAction.OnMiniPlayerClick) }
                     )
                 }
@@ -283,10 +306,21 @@ fun ArtistsContent(
                                     .clip(PillShape)
                                     .background(colors.cardBackground)
                                     .border(Dimens.borderHairline, colors.cardBorder, PillShape)
-                                    .clickable { onAction(ArtistsAction.OnSortClick) }
+                                    .clickable {
+                                        onAction(ArtistsAction.OnSortClick)
+                                    }
                                     .padding(horizontal = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+
+                                SortDropDown(
+                                    selectedSortOrder = selectedSortOrder,
+                                    showSortOrderDropDown = showSortOrderDropDown,
+                                    onDropDownClick = {onAction(ArtistsAction.OnSortClick)},
+                                    onSelectClick = {selectSort->
+                                        onAction(ArtistsAction.OnSortSelect(selectSort))
+                                    }
+                                )
                                 Icon(
                                     imageVector = Icons.Rounded.SwapVert,
                                     contentDescription = stringResource(R.string.cd_sort),
@@ -295,7 +329,7 @@ fun ArtistsContent(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = uiState.sortOrder,
+                                    text = selectedSortOrder.toDisplayName(),
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                                     color = MaterialTheme.colorScheme.onSurface
                                 )

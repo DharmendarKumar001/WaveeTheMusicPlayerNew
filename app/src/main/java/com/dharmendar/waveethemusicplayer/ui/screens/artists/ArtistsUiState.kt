@@ -1,6 +1,7 @@
 package com.dharmendar.waveethemusicplayer.ui.screens.artists
 
 import androidx.compose.runtime.Immutable
+import com.dharmendar.waveethemusicplayer.domain.model.SortOrder
 import com.dharmendar.waveethemusicplayer.ui.screens.artists.model.ArtistUi
 
 sealed interface ArtistsUiState {
@@ -22,6 +23,7 @@ sealed interface ArtistsUiState {
 sealed interface ArtistsAction {
     data class OnArtistClick(val artist: ArtistUi) : ArtistsAction
     data object OnSortClick : ArtistsAction
+    data class OnSortSelect(val selectedSortOrder: SortOrder) : ArtistsAction
     data object OnRescanClick : ArtistsAction
     data object OnSearchClick : ArtistsAction
     data object OnSettingsClick : ArtistsAction

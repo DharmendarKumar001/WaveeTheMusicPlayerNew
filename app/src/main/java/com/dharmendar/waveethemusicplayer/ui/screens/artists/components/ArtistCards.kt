@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,11 +29,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.SubcomposeAsyncImage
 import com.dharmendar.waveethemusicplayer.R
 import com.dharmendar.waveethemusicplayer.ui.screens.artists.model.ArtistUi
 import com.dharmendar.waveethemusicplayer.ui.theme.CardShape
@@ -72,14 +75,33 @@ fun ArtistCard(
                     .background(Brush.linearGradient(artworkGradient)),
                 contentAlignment = Alignment.Center
             ) {
-                if (showGenericAvatar) {
-                    Icon(
-                        imageVector = Icons.Rounded.Person,
-                        contentDescription = stringResource(R.string.cd_artist_image),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                        modifier = Modifier.size(36.dp)
-                    )
-                }
+
+                SubcomposeAsyncImage(
+                    model = artist.artworkUri,
+                    contentDescription = artist.name,
+                    contentScale = ContentScale.Crop,
+                    alignment = Alignment.Center,
+                    loading = {
+                        CircularProgressIndicator()
+                    },
+                    error = {
+                        Icon(
+                            imageVector = Icons.Rounded.Person,
+                            contentDescription = stringResource(R.string.cd_artist_image),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            modifier = Modifier.size(36.dp)
+                        )
+                    }
+                )
+
+//                if (showGenericAvatar) {
+//                    Icon(
+//                        imageVector = Icons.Rounded.Person,
+//                        contentDescription = stringResource(R.string.cd_artist_image),
+//                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+//                        modifier = Modifier.size(36.dp)
+//                    )
+//                }
             }
 
             Spacer(modifier = Modifier.height(Dimens.spaceMd))

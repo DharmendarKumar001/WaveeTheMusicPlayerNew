@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.dharmendar.waveethemusicplayer.domain.repository.HomeRepository
-import com.dharmendar.waveethemusicplayer.ui.navigation.Screen
+import com.dharmendar.waveethemusicplayer.ui.navigation.NavRoutes
 import com.dharmendar.waveethemusicplayer.ui.screens.artists.model.toUi
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -23,7 +23,7 @@ class ArtistDetailViewModel @Inject constructor(
     private val homeRepository: HomeRepository
 ) : ViewModel() {
 
-    private val artistRoute = runCatching { savedStateHandle.toRoute<Screen.ArtistDetail>() }.getOrNull()
+    private val artistRoute = runCatching { savedStateHandle.toRoute<NavRoutes.ArtistDetail>() }.getOrNull()
     private val artistId = artistRoute?.artistId ?: "m83"
 
     private val _uiState = MutableStateFlow<ArtistDetailUiState>(ArtistDetailUiState.Loading)

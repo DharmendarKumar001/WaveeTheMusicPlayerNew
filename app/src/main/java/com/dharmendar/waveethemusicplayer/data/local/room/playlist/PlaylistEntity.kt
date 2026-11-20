@@ -13,38 +13,6 @@ data class PlaylistEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Int = 0,
     val playlistName: String,
+    val songIds: List<Long> = emptyList(),
     val addedAtTimestamp: Long = System.currentTimeMillis()
-)
-
-@Entity(
-    tableName = "playlists_songs",
-    primaryKeys = ["playlistId", "musicId"],
-    foreignKeys = [
-        ForeignKey(
-            entity = PlaylistEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["playlistId"],
-            onDelete = ForeignKey.CASCADE
-        )
-    ]
-)
-
-
-data class PlaylistSongEntity(
-    val playlistId: Int,
-    val musicId: Long,
-//    val position: Int,
-    val addedAtTimestamp: Long = System.currentTimeMillis()
-)
-
-
-data class PlaylistWithSongs(
-    @Embedded
-    val playlist: PlaylistEntity,
-
-    @Relation(
-        parentColumn = "id",
-        entityColumn = "playlistId"
-    )
-    val songs: List<PlaylistSongEntity>
 )

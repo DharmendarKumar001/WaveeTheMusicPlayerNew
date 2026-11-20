@@ -5,13 +5,15 @@ import android.content.Context
 import android.os.Build
 import android.provider.MediaStore
 import androidx.core.net.toUri
+import com.dharmendar.waveethemusicplayer.data.mapper.toMediaStoreOrder
 import com.dharmendar.waveethemusicplayer.data.source.model.MediaStoreAudio
+import com.dharmendar.waveethemusicplayer.domain.model.SortOrder
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
 class MediaStoreDataSource @Inject constructor(@ApplicationContext private val context: Context) {
 
-    fun queryMediaStore(): List<MediaStoreAudio> {
+    fun queryMediaStore(sortOrder: SortOrder = SortOrder.TITLE_ASC): List<MediaStoreAudio> {
         val audios = mutableListOf<MediaStoreAudio>()
 
         val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -34,7 +36,7 @@ class MediaStoreDataSource @Inject constructor(@ApplicationContext private val c
 
 //        val sortOrder = "${MediaStore.Audio.Media.DATE_ADDED} DESC"
 //        val sortOrder = "${MediaStore.Audio.Media.DISPLAY_NAME} ACS"
-        val sortOrder = "${MediaStore.Audio.Media.DISPLAY_NAME} DESC"
+//        val sortOrder = "${MediaStore.Audio.Media.DISPLAY_NAME} DESC"
         val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
 
         context.contentResolver.query(
@@ -42,7 +44,7 @@ class MediaStoreDataSource @Inject constructor(@ApplicationContext private val c
             projection,
             selection,
             null,
-            sortOrder
+            sortOrder.toMediaStoreOrder()
         )?.use { cursor ->
             val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
             val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)

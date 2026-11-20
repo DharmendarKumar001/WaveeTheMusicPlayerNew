@@ -1,6 +1,8 @@
 package com.dharmendar.waveethemusicplayer.ui.screens.playlists
 
 import androidx.compose.runtime.Immutable
+import com.dharmendar.waveethemusicplayer.data.local.room.playlist.PlaylistEntity
+import com.dharmendar.waveethemusicplayer.ui.screens.playlistdetail.PlaylistDetailEvent
 import com.dharmendar.waveethemusicplayer.ui.screens.playlists.model.PlaylistUi
 
 sealed interface PlaylistsUiState {
@@ -9,6 +11,7 @@ sealed interface PlaylistsUiState {
     @Immutable
     data class Content(
         val playlists: List<PlaylistUi>,
+//        val playlists: List<PlaylistEntity>,
         val totalPlaylistCount: Int = 14,
         val sortOrder: String = "Recent",
         val syncErrorsCount: Int = 12
@@ -24,7 +27,9 @@ sealed interface PlaylistsAction {
     data class OnPlaylistClick(val playlist: PlaylistUi) : PlaylistsAction
     data class OnPlayPlaylistClick(val playlist: PlaylistUi) : PlaylistsAction
     data class OnPlaylistOptionsClick(val playlist: PlaylistUi) : PlaylistsAction
-    data object OnCreateNewPlaylistClick : PlaylistsAction
+    data object ShowHideCreatePlaylistDialog : PlaylistsAction
+    data class OnPlaylistNewValue(val playlistName: String) : PlaylistsAction
+    data class OnCreateNewPlaylistClick(val playlistName: String) : PlaylistsAction
     data object OnSortClick : PlaylistsAction
     data object OnFolderAutoSyncClick : PlaylistsAction
     data object OnSearchClick : PlaylistsAction
@@ -37,4 +42,5 @@ sealed interface PlaylistsAction {
 sealed interface PlaylistsEvent {
     data class ShowToast(val message: String) : PlaylistsEvent
     data class NavigateTo(val route: String) : PlaylistsEvent
+    data class NavigateToPlaylistDetail(val playlistId: Int) : PlaylistsEvent
 }

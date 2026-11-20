@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -71,7 +72,6 @@ fun HomeScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-
     var isNotificationPermissionGranted by remember { mutableStateOf(false) }
     var isStoragePermissionGranted by remember { mutableStateOf(false) }
 
@@ -108,7 +108,7 @@ fun HomeScreen(
             ) return@LaunchedEffect
 
             storageLauncher.launch(Manifest.permission.READ_MEDIA_AUDIO)
-        }else{
+        } else {
             if (
                 ContextCompat.checkSelfPermission(
                     context, Manifest.permission.READ_EXTERNAL_STORAGE
@@ -329,8 +329,22 @@ fun HomeContent(
                             ) { index, song ->
                                 LastAddedCard(
                                     song = song,
-                                    onSongClick = { playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.lastAdded, index)) },
-                                    onPlayClick = { playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.lastAdded, index)) }
+                                    onSongClick = {
+                                        playbackViewModel.onAction(
+                                            PlaybackAction.PlayFromList(
+                                                uiState.lastAdded,
+                                                index
+                                            )
+                                        )
+                                    },
+                                    onPlayClick = {
+                                        playbackViewModel.onAction(
+                                            PlaybackAction.PlayFromList(
+                                                uiState.lastAdded,
+                                                index
+                                            )
+                                        )
+                                    }
                                 )
                             }
                         }
@@ -357,7 +371,14 @@ fun HomeContent(
                             ) { index, song ->
                                 FavoriteSongCard(
                                     song = song,
-                                    onSongClick = { playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.favorites, index)) },
+                                    onSongClick = {
+                                        playbackViewModel.onAction(
+                                            PlaybackAction.PlayFromList(
+                                                uiState.favorites,
+                                                index
+                                            )
+                                        )
+                                    },
                                     onFavoriteClick = { onAction(HomeAction.OnFavoriteClick(it)) }
                                 )
                             }
@@ -373,34 +394,38 @@ fun HomeContent(
                         )
                     }
 
-                    // 2x2 grid simulated as rows of 2 columns
-                    val mostPlayedChunks = uiState.mostPlayed.chunked(2)
-                    itemsIndexed(
-                        items = mostPlayedChunks,
-                        key = { index, _ -> "most_played_row_$index" }
-                    ) { chunkIndex, chunk ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(
-                                    horizontal = Dimens.screenHorizontalPadding,
-                                    vertical = 4.dp
-                                ),
+                    // Horizontal scrollable columns (each column has 2 stacked items)
+                    val mostPlayedColumns = uiState.mostPlayed.chunked(2)
+                    item(key = "section_most_played_row") {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = Dimens.screenHorizontalPadding),
                             horizontalArrangement = Arrangement.spacedBy(Dimens.itemSpacing)
                         ) {
-                            chunk.forEachIndexed { itemIndex, song ->
-                                val rankIndex = chunkIndex * 2 + itemIndex + 1
-                                val rankFormatted = "%02d".format(rankIndex)
-                                Box(modifier = Modifier.weight(1f)) {
-                                    MostPlayedSongItem(
-                                        rank = rankFormatted,
-                                        song = song,
-                                        onSongClick = { playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.mostPlayed, rankIndex - 1)) }
-                                    )
+                            itemsIndexed(
+                                items = mostPlayedColumns,
+                                key = { colIndex, _ -> "most_played_col_$colIndex" }
+                            ) { colIndex, columnSongs ->
+                                Column(
+                                    modifier = Modifier.width(300.dp),
+                                    verticalArrangement = Arrangement.spacedBy(Dimens.spaceSm)
+                                ) {
+                                    columnSongs.forEachIndexed { itemIndex, song ->
+                                        val songIndex = colIndex * 2 + itemIndex
+                                        val rankFormatted = "%02d".format(songIndex + 1)
+                                        MostPlayedSongItem(
+                                            rank = rankFormatted,
+                                            song = song,
+                                            onSongClick = {
+                                                playbackViewModel.onAction(
+                                                    PlaybackAction.PlayFromList(
+                                                        uiState.mostPlayed,
+                                                        songIndex
+                                                    )
+                                                )
+                                            }
+                                        )
+                                    }
                                 }
-                            }
-                            if (chunk.size == 1) {
-                                Spacer(modifier = Modifier.weight(1f))
                             }
                         }
                     }
@@ -427,7 +452,14 @@ fun HomeContent(
                         RecentlyPlayedSongItem(
                             song = song,
                             isPlaying = (song.id == playbackState.currentSongId && playbackState.isPlaying),
-                            onSongClick = { playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.recentlyPlayed, index)) },
+                            onSongClick = {
+                                playbackViewModel.onAction(
+                                    PlaybackAction.PlayFromList(
+                                        uiState.recentlyPlayed,
+                                        index
+                                    )
+                                )
+                            },
                             onOptionsClick = { onAction(HomeAction.OnSongOptionsClick(it)) },
                             modifier = Modifier.padding(
                                 horizontal = Dimens.screenHorizontalPadding,

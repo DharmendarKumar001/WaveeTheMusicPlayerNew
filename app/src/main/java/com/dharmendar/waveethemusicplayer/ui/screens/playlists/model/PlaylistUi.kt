@@ -1,5 +1,6 @@
 package com.dharmendar.waveethemusicplayer.ui.screens.playlists.model
 
+import android.net.Uri
 import androidx.compose.runtime.Immutable
 import com.dharmendar.waveethemusicplayer.domain.model.Playlist
 
@@ -7,9 +8,9 @@ import com.dharmendar.waveethemusicplayer.domain.model.Playlist
 data class PlaylistUi(
     val id: String,
     val title: String,
-    val trackCount: Int,
+    val trackCount: Int = 0,
     val trackCountFormatted: String = "$trackCount tracks",
-    val artworkUri: String? = null,
+    val artworkUri: Uri? = null,
     val isFavorite: Boolean = false,
     val qualityTag: String? = null,
     val isAutoSync: Boolean = false,
@@ -17,7 +18,7 @@ data class PlaylistUi(
 )
 
 fun Playlist.toUi(): PlaylistUi {
-    val subtitleText = subtitle ?: "$trackCount tracks"
+    val subtitleText = if (trackCount == 1) "1 track" else "$trackCount tracks"
     return PlaylistUi(
         id = id,
         title = title,
@@ -25,8 +26,26 @@ fun Playlist.toUi(): PlaylistUi {
         trackCountFormatted = subtitleText,
         artworkUri = artworkUri,
         isFavorite = isFavorite,
-        qualityTag = qualityTag,
-        isAutoSync = isAutoSync,
-        subtitle = subtitle
+        subtitle = subtitleText
+    )
+}
+
+@Immutable
+data class PlaylistDetailUi(
+    val id: String,
+    val title: String,
+    val trackCount: Int = 0,
+    val trackCountFormatted: String = "$trackCount tracks",
+    val artworkUri: Uri? = null,
+    val isFavorite: Boolean = false,
+)
+
+fun Playlist.toPlaylistDetailUi(): PlaylistDetailUi {
+    return PlaylistDetailUi(
+        id = id,
+        title = title,
+        trackCount = trackCount,
+        artworkUri = artworkUri,
+        isFavorite = isFavorite,
     )
 }

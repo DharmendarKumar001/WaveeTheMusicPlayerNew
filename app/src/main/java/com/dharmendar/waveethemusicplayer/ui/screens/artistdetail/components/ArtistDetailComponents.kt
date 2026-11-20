@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,12 +33,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.SubcomposeAsyncImage
 import com.dharmendar.waveethemusicplayer.R
 import com.dharmendar.waveethemusicplayer.ui.components.WaveeArtworkPlaceholder
 import com.dharmendar.waveethemusicplayer.ui.screens.artists.model.ArtistUi
@@ -112,16 +115,31 @@ fun ArtistHeroHeader(
                 modifier = Modifier
                     .size(112.dp)
                     .clip(CircleShape)
-                    .background(
-                        Brush.radialGradient(
-                            colors = listOf(
-                                Color(0xFFC7B1FF),
-                                Color(0xFF8F63FF),
-                                Color(0xFF4C2A9E)
-                            )
+            ) {
+                SubcomposeAsyncImage(
+                    artist.artworkUri,
+                    contentDescription = artist.name,
+                    contentScale = ContentScale.Crop,
+                    alignment = Alignment.Center,
+                    loading = {
+                        CircularProgressIndicator()
+                    },
+                    error = {
+                        Box(
+                            modifier = Modifier
+                                .background(
+                                    Brush.radialGradient(
+                                        colors = listOf(
+                                            Color(0xFFC7B1FF),
+                                            Color(0xFF8F63FF),
+                                            Color(0xFF4C2A9E)
+                                        )
+                                    )
+                                )
                         )
-                    )
-            )
+                    }
+                )
+            }
 
             if (artist.isVerified) {
                 Box(

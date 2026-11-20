@@ -55,7 +55,7 @@ fun CreatePlaylistCard(
             .clip(CardShape)
             .background(colors.cardBackground)
             .border(Dimens.borderHairline, colors.cardBorder, CardShape)
-            .clickable(onClick = onClick),
+            .clickable(onClick = { onClick() }),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -126,25 +126,25 @@ fun PlaylistItemCard(
             )
 
             // Optional Quality Tag (e.g. FLAC) on top left
-            if (playlist.qualityTag != null) {
-                Box(
-                    modifier = Modifier
-                        .padding(Dimens.spaceSm)
-                        .clip(BadgeShape)
-                        .background(Color.Black.copy(alpha = 0.6f))
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                        .align(Alignment.TopStart)
-                ) {
-                    Text(
-                        text = playlist.qualityTag,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 9.sp
-                        ),
-                        color = Color.White
-                    )
-                }
-            }
+//            if (playlist.qualityTag != null) {
+//                Box(
+//                    modifier = Modifier
+//                        .padding(Dimens.spaceSm)
+//                        .clip(BadgeShape)
+//                        .background(Color.Black.copy(alpha = 0.6f))
+//                        .padding(horizontal = 6.dp, vertical = 2.dp)
+//                        .align(Alignment.TopStart)
+//                ) {
+//                    Text(
+//                        text = playlist.qualityTag,
+//                        style = MaterialTheme.typography.labelSmall.copy(
+//                            fontWeight = FontWeight.Bold,
+//                            fontSize = 9.sp
+//                        ),
+//                        color = Color.White
+//                    )
+//                }
+//            }
 
             // Floating Play Pill Button on bottom right
             Box(
@@ -196,12 +196,12 @@ fun PlaylistItemCard(
         }
 
         // Subtitle e.g. "112 tracks"
-        Text(
-            text = playlist.trackCountFormatted,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+//        Text(
+//            text = playlist.trackCountFormatted,
+//            style = MaterialTheme.typography.bodySmall,
+//            color = MaterialTheme.colorScheme.onSurfaceVariant,
+//            maxLines = 1,
+//            overflow = TextOverflow.Ellipsis
+//        )
     }
 }

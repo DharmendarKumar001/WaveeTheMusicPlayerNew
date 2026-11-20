@@ -1,5 +1,6 @@
 package com.dharmendar.waveethemusicplayer.ui.screens.playlists
 
+import android.content.res.Configuration
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,9 +23,14 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,7 +38,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackAction
 import androidx.compose.ui.Alignment
@@ -43,31 +48,41 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dharmendar.waveethemusicplayer.R
+import com.dharmendar.waveethemusicplayer.playback.AudioPlaybackState
 import com.dharmendar.waveethemusicplayer.ui.components.MiniPlayer
 import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_PLAYLISTS
 import com.dharmendar.waveethemusicplayer.ui.components.TopTabsNavigation
+import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackUiState
 import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackViewModel
 import com.dharmendar.waveethemusicplayer.ui.screens.home.components.HomeTopBar
 import com.dharmendar.waveethemusicplayer.ui.screens.playlists.components.CreatePlaylistCard
+import com.dharmendar.waveethemusicplayer.ui.screens.playlists.components.CreatePlaylistDialog
 import com.dharmendar.waveethemusicplayer.ui.screens.playlists.components.FolderAutoSyncCard
 import com.dharmendar.waveethemusicplayer.ui.screens.playlists.components.PlaylistItemCard
+import com.dharmendar.waveethemusicplayer.ui.screens.playlists.model.PlaylistUi
 import com.dharmendar.waveethemusicplayer.ui.theme.Dimens
 import com.dharmendar.waveethemusicplayer.ui.theme.PillShape
+import com.dharmendar.waveethemusicplayer.ui.theme.WaveeTheMusicPlayerTheme
 import com.dharmendar.waveethemusicplayer.ui.theme.WaveeTheme
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun PlaylistsScreen(
-    onNavigateToCategory: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    onNavigateToCategory: (Int) -> Unit,
+    onNavigateToArtistDetail: (Int) -> Unit = {},
+    onNavigateToPlaylistDetail: (Int) -> Unit = onNavigateToArtistDetail,
     viewModel: PlaylistsViewModel = hiltViewModel(),
     playbackViewModel: PlaybackViewModel
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val playbackState by playbackViewModel.playbackState.collectAsStateWithLifecycle()
+    val playbackUi by playbackViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     LaunchedEffect(Unit) {
@@ -76,8 +91,13 @@ fun PlaylistsScreen(
                 is PlaylistsEvent.ShowToast -> {
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
                 }
+
                 is PlaylistsEvent.NavigateTo -> {
                     Toast.makeText(context, "Navigate: ${event.route}", Toast.LENGTH_SHORT).show()
+                }
+
+                is PlaylistsEvent.NavigateToPlaylistDetail -> {
+                    onNavigateToPlaylistDetail(event.playlistId)
                 }
             }
         }
@@ -85,24 +105,30 @@ fun PlaylistsScreen(
 
     PlaylistsContent(
         uiState = uiState,
+        showCreatePlaylistDialog = viewModel.showCreatePlaylist,
+        newPlaylistValue = viewModel.newPlaylistValue,
+        playbackState = playbackState,
+        playbackUi = playbackUi,
         onAction = viewModel::onAction,
+        onPlaybackAction = playbackViewModel::onAction,
         onNavigateToCategory = onNavigateToCategory,
-        playbackViewModel = playbackViewModel,
         modifier = modifier
     )
 }
 
 @Composable
 fun PlaylistsContent(
+    modifier: Modifier = Modifier,
     uiState: PlaylistsUiState,
+    showCreatePlaylistDialog: Boolean,
+    playbackState: AudioPlaybackState,
+    playbackUi: PlaybackUiState,
     onAction: (PlaylistsAction) -> Unit,
+    onPlaybackAction: (PlaybackAction) -> Unit,
     onNavigateToCategory: (Int) -> Unit,
-    playbackViewModel: PlaybackViewModel,
-    modifier: Modifier = Modifier
+    newPlaylistValue: String
 ) {
     val colors = WaveeTheme.customColors
-    val playbackState by playbackViewModel.playbackState.collectAsState()
-    val playbackUi by playbackViewModel.uiState.collectAsState()
 
     Scaffold(
         modifier = modifier
@@ -131,24 +157,47 @@ fun PlaylistsContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = Dimens.screenHorizontalPadding, vertical = Dimens.spaceSm)
+                        .padding(
+                            horizontal = Dimens.screenHorizontalPadding,
+                            vertical = Dimens.spaceSm
+                        )
                 ) {
                     MiniPlayer(
-                        songTitle = playbackState.currentSong ?: "",
+                        songTitle = playbackState.currentSong,
                         songArtist = playbackState.artist ?: "",
                         artworkUri = playbackState.currentSongThumbnail,
                         isPlaying = playbackState.isPlaying,
                         progress = playbackUi.progress,
-                        onPlayPauseClick = { playbackViewModel.onAction(PlaybackAction.OnPlayPauseClick) },
-                        onPreviousClick = { playbackViewModel.onAction(PlaybackAction.OnPreviousClick) },
-                        onNextClick = { playbackViewModel.onAction(PlaybackAction.OnNextClick) },
-                        onQueueClick = { playbackViewModel.onAction(PlaybackAction.ToggleQueueSheet(!playbackUi.isQueueSheetVisible)) },
+                        onPlayPauseClick = { onPlaybackAction(PlaybackAction.OnPlayPauseClick) },
+                        onPreviousClick = { onPlaybackAction(PlaybackAction.OnPreviousClick) },
+                        onNextClick = { onPlaybackAction(PlaybackAction.OnNextClick) },
+                        onQueueClick = {
+                            onPlaybackAction(
+                                PlaybackAction.ToggleQueueSheet(
+                                    !playbackUi.isQueueSheetVisible
+                                )
+                            )
+                        },
                         onClick = { onAction(PlaylistsAction.OnMiniPlayerClick) }
                     )
                 }
             }
         }
     ) { innerPadding ->
+        CreatePlaylistDialog(
+            showCreatePlaylistDialog = showCreatePlaylistDialog,
+            onDismiss = {
+                onAction(PlaylistsAction.ShowHideCreatePlaylistDialog)
+            },
+            newPlaylistValue = newPlaylistValue,
+            onNewPlaylistValueChange = {newValue->
+                onAction(PlaylistsAction.OnPlaylistNewValue(newValue))
+            },
+            onCreate = {
+                onAction(PlaylistsAction.OnCreateNewPlaylistClick(newPlaylistValue))
+            }
+        )
+
         when (uiState) {
             is PlaylistsUiState.Loading -> {
                 Box(
@@ -172,21 +221,61 @@ fun PlaylistsContent(
                     contentAlignment = Alignment.Center
                 ) {
                     Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
+
+                        Box(
+                            modifier = Modifier
+                                .size(64.dp)
+                                .background(
+                                    MaterialTheme.colorScheme.secondaryContainer,
+                                    CircleShape
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Default.QueueMusic,
+                                contentDescription = "Empty Playlist",
+                                tint = MaterialTheme.colorScheme.secondary
+                            )
+                        }
+
                         Text(
-                            text = "No Playlists Found",
+                            text = "No Playlists Yet",
                             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center
                         )
-                        Spacer(modifier = Modifier.height(Dimens.spaceSm))
+
                         Text(
-                            text = "Create a new playlist to organize your favorite tracks.",
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = "Create your first playlist and curate your\n" +
+                                    "favorite vibes for workouts, focus, or travel.",
+                            style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
+
+                        Button(
+                            onClick = {
+                                onAction(PlaylistsAction.ShowHideCreatePlaylistDialog)
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            ),
+                            shape = RoundedCornerShape(99)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = "Create Playlist",
+                            )
+
+                            Text(
+                                text = "Create Playlist",
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
                     }
                 }
             }
@@ -226,6 +315,13 @@ fun PlaylistsContent(
             }
 
             is PlaylistsUiState.Content -> {
+//
+//                Box(
+//                    modifier = modifier.fillMaxSize(),
+//                    contentAlignment = Alignment.Center
+//                ){
+
+//                }
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
                     modifier = Modifier
@@ -294,12 +390,14 @@ fun PlaylistsContent(
                                 )
                             }
                         }
+
+
                     }
 
                     // First Grid Item: "Create New" card
                     item(key = "create_new_playlist_card") {
                         CreatePlaylistCard(
-                            onClick = { onAction(PlaylistsAction.OnCreateNewPlaylistClick) }
+                            onClick = { onAction(PlaylistsAction.ShowHideCreatePlaylistDialog) }
                         )
                     }
 
@@ -318,9 +416,13 @@ fun PlaylistsContent(
                         )
                         val chosenGradient = gradients[index % gradients.size]
 
+
                         PlaylistItemCard(
+//                            playlist = playlistUi,
                             playlist = playlist,
-                            onPlaylistClick = { onAction(PlaylistsAction.OnPlaylistClick(it)) },
+                            onPlaylistClick = {
+                                onAction(PlaylistsAction.OnPlaylistClick(it))
+                            },
                             onPlayClick = { onAction(PlaylistsAction.OnPlayPlaylistClick(it)) },
                             onOptionsClick = { onAction(PlaylistsAction.OnPlaylistOptionsClick(it)) },
                             artworkGradient = chosenGradient
@@ -341,5 +443,78 @@ fun PlaylistsContent(
                 }
             }
         }
+    }
+}
+//
+//private val samplePlaylists = listOf(
+//    PlaylistUi(
+//        id = "1",
+//        title = "Favorites",
+//        trackCount = 42,
+//        isFavorite = true,
+//        qualityTag = "HQ"
+//    ),
+//    PlaylistUi(
+//        id = "2",
+//        title = "Chill Beats",
+//        trackCount = 18,
+//        isAutoSync = true,
+//        subtitle = "Auto-synced"
+//    ),
+//    PlaylistUi(
+//        id = "3",
+//        title = "Workout Energy",
+//        trackCount = 25,
+//        qualityTag = "FLAC"
+//    ),
+//    PlaylistUi(
+//        id = "4",
+//        title = "Road Trip Hits",
+//        trackCount = 60
+//    )
+//)
+
+//private val samplePlaylistsUiState = PlaylistsUiState.Content(
+//    playlists = samplePlaylists,
+//    totalPlaylistCount = samplePlaylists.size,
+//    sortOrder = "Recent",
+//    syncErrorsCount = 0
+//)
+
+//@Preview(name = "Playlists Screen Preview", showBackground = true)
+//@Composable
+//fun PlaylistsScreenPreview() {
+//    WaveeTheMusicPlayerTheme {
+//        PlaylistsContent(
+//            uiState = samplePlaylistsUiState,
+//            playbackState = AudioPlaybackState(
+//                currentSong = "Sample Song",
+//                artist = "Sample Artist",
+//                isPlaying = true
+//            ),
+//            playbackUi = PlaybackUiState(),
+//            onAction = {},
+//            onPlaybackAction = {},
+//            onNavigateToCategory = {}
+//        )
+//    }
+//}
+
+@Preview(name = "Playlists Screen - Empty State", showBackground = true, showSystemUi = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES or Configuration.UI_MODE_TYPE_NORMAL
+)
+@Composable
+fun PlaylistsScreenEmptyPreview() {
+    WaveeTheMusicPlayerTheme {
+        PlaylistsContent(
+            uiState = PlaylistsUiState.Empty,
+            showCreatePlaylistDialog = false,
+            newPlaylistValue = "",
+            playbackState = AudioPlaybackState(),
+            playbackUi = PlaybackUiState(),
+            onAction = {},
+            onPlaybackAction = {},
+            onNavigateToCategory = {}
+        )
     }
 }

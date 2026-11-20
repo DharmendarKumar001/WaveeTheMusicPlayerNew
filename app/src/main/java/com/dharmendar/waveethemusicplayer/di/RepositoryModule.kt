@@ -2,8 +2,10 @@ package com.dharmendar.waveethemusicplayer.di
 
 import com.dharmendar.waveethemusicplayer.data.repository.AudioRepositoryImpl
 import com.dharmendar.waveethemusicplayer.data.repository.HomeRepositoryImpl
+import com.dharmendar.waveethemusicplayer.data.repository.PlaylistRepositoryImpl
 import com.dharmendar.waveethemusicplayer.domain.repository.AudioRepository
 import com.dharmendar.waveethemusicplayer.domain.repository.HomeRepository
+import com.dharmendar.waveethemusicplayer.domain.repository.PlaylistRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -21,4 +23,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindAudioRepository(impl: AudioRepositoryImpl): AudioRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPlaylistRepository(impl: PlaylistRepositoryImpl): PlaylistRepository
 }

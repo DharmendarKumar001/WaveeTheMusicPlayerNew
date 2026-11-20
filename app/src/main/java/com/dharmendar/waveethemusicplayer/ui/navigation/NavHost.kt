@@ -15,12 +15,16 @@ import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_SONGS
 import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackViewModel
 import com.dharmendar.waveethemusicplayer.ui.screens.albumdetail.AlbumDetailScreen
 import com.dharmendar.waveethemusicplayer.ui.screens.albums.AlbumsScreen
+import com.dharmendar.waveethemusicplayer.ui.screens.albums.AlbumsViewModel
 import com.dharmendar.waveethemusicplayer.ui.screens.artistdetail.ArtistDetailScreen
 import com.dharmendar.waveethemusicplayer.ui.screens.artists.ArtistsScreen
+import com.dharmendar.waveethemusicplayer.ui.screens.artists.ArtistsViewModel
 import com.dharmendar.waveethemusicplayer.ui.screens.favorites.FavoritesScreen
 import com.dharmendar.waveethemusicplayer.ui.screens.home.HomeScreen
+import com.dharmendar.waveethemusicplayer.ui.screens.playlistdetail.PlaylistDetailScreen
 import com.dharmendar.waveethemusicplayer.ui.screens.playlists.PlaylistsScreen
 import com.dharmendar.waveethemusicplayer.ui.screens.songs.SongsScreen
+import com.dharmendar.waveethemusicplayer.ui.screens.songs.SongsViewModel
 
 @Composable
 fun WaveeNavHost(
@@ -29,63 +33,70 @@ fun WaveeNavHost(
 ) {
     fun handleCategoryNavigation(index: Int) {
         when (index) {
-            TAB_INDEX_FOR_YOU -> navController.navigate(Screen.ForYou) {
-                popUpTo(Screen.ForYou) { inclusive = true }
+            TAB_INDEX_FOR_YOU -> navController.navigate(NavRoutes.ForYou) {
+                popUpTo(NavRoutes.ForYou) { inclusive = true }
             }
-            TAB_INDEX_SONGS -> navController.navigate(Screen.Songs) {
-                popUpTo(Screen.ForYou)
+            TAB_INDEX_SONGS -> navController.navigate(NavRoutes.Songs) {
+                popUpTo(NavRoutes.ForYou)
             }
-            TAB_INDEX_ARTISTS -> navController.navigate(Screen.Artists) {
-                popUpTo(Screen.ForYou)
+            TAB_INDEX_ARTISTS -> navController.navigate(NavRoutes.Artists) {
+                popUpTo(NavRoutes.ForYou)
             }
-            TAB_INDEX_ALBUMS -> navController.navigate(Screen.Albums) {
-                popUpTo(Screen.ForYou)
+            TAB_INDEX_ALBUMS -> navController.navigate(NavRoutes.Albums) {
+                popUpTo(NavRoutes.ForYou)
             }
-            TAB_INDEX_PLAYLISTS -> navController.navigate(Screen.Playlists) {
-                popUpTo(Screen.ForYou)
+            TAB_INDEX_PLAYLISTS -> navController.navigate(NavRoutes.Playlists) {
+                popUpTo(NavRoutes.ForYou)
             }
-            TAB_INDEX_FAVOURITES -> navController.navigate(Screen.Favorites) {
-                popUpTo(Screen.ForYou)
+            TAB_INDEX_FAVOURITES -> navController.navigate(NavRoutes.Favorites) {
+                popUpTo(NavRoutes.ForYou)
             }
         }
     }
 
     val playbackViewModel: PlaybackViewModel = hiltViewModel()
+    val songsViewModel: SongsViewModel = hiltViewModel()
+    val artistsViewModel: ArtistsViewModel = hiltViewModel()
+    val albumsViewModel: AlbumsViewModel = hiltViewModel()
+//    val playlistDetailView: PlaylistDetailViewModel = hiltViewModel()
 
     NavHost(
         navController = navController,
-        startDestination = Screen.ForYou,
+        startDestination = NavRoutes.ForYou,
         modifier = modifier
     ) {
-        composable<Screen.ForYou> {
+        composable<NavRoutes.ForYou> {
             HomeScreen(
                 onNavigateToCategory = ::handleCategoryNavigation,
                 onNavigateToFavorites = {
-                    navController.navigate(Screen.Favorites)
+                    navController.navigate(NavRoutes.Favorites)
                 },
                 playbackViewModel = playbackViewModel
             )
         }
 
-        composable<Screen.Songs> {
+        composable<NavRoutes.Songs> {
             SongsScreen(
+                viewModel = songsViewModel,
                 onNavigateToCategory = ::handleCategoryNavigation,
                 playbackViewModel = playbackViewModel
             )
         }
 
-        composable<Screen.Artists> {
+        composable<NavRoutes.Artists> {
             ArtistsScreen(
+                viewModel = artistsViewModel,
                 onNavigateToCategory = ::handleCategoryNavigation,
                 onNavigateToArtistDetail = { artistId ->
-                    navController.navigate(Screen.ArtistDetail(artistId))
+                    navController.navigate(NavRoutes.ArtistDetail(artistId))
                 },
                 playbackViewModel = playbackViewModel
             )
         }
 
-        composable<Screen.ArtistDetail> {
+        composable<NavRoutes.ArtistDetail> {
             ArtistDetailScreen(
+
                 onNavigateBack = {
                     navController.popBackStack()
                 },
@@ -93,17 +104,18 @@ fun WaveeNavHost(
             )
         }
 
-        composable<Screen.Albums> {
+        composable<NavRoutes.Albums> {
             AlbumsScreen(
+                viewModel = albumsViewModel,
                 onNavigateToCategory = ::handleCategoryNavigation,
                 onNavigateToAlbumDetail = { albumId ->
-                    navController.navigate(Screen.AlbumDetail(albumId))
+                    navController.navigate(NavRoutes.AlbumDetail(albumId))
                 },
                 playbackViewModel = playbackViewModel
             )
         }
 
-        composable<Screen.AlbumDetail> {
+        composable<NavRoutes.AlbumDetail> {
             AlbumDetailScreen(
                 onNavigateBack = {
                     navController.popBackStack()
@@ -112,14 +124,26 @@ fun WaveeNavHost(
             )
         }
 
-        composable<Screen.Playlists> {
+        composable<NavRoutes.Playlists> {
             PlaylistsScreen(
                 onNavigateToCategory = ::handleCategoryNavigation,
+                onNavigateToArtistDetail = { playlistId ->
+                    navController.navigate(NavRoutes.PlaylistDetail(playlistId = playlistId))
+                },
                 playbackViewModel = playbackViewModel
             )
         }
 
-        composable<Screen.Favorites> {
+        composable<NavRoutes.PlaylistDetail> {
+            PlaylistDetailScreen(
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                playbackViewModel = playbackViewModel,
+            )
+        }
+
+        composable<NavRoutes.Favorites> {
             FavoritesScreen(
                 onNavigateToCategory = ::handleCategoryNavigation,
                 playbackViewModel = playbackViewModel

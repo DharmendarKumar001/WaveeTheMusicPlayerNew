@@ -9,4 +9,6 @@ fun AppError.toMessage(context: Context): String = when(this){
     AppError.PermissionDenied -> context.getString(R.string.error_permission_denied)
     AppError.Storage -> context.getString(R.string.error_storage)
     is AppError.Unknown -> context.getString(R.string.error_unknown)
+    is AppError.AlreadyExists -> this.name
+    AppError.Null -> "Null"
 }

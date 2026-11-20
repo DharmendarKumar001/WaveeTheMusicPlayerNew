@@ -12,22 +12,23 @@ import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import com.dharmendar.waveethemusicplayer.common.Result
+import com.dharmendar.waveethemusicplayer.domain.model.SortOrder
 
 class AudioRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
     private val mediaStoreDataSource: MediaStoreDataSource
 ) : AudioRepository {
 
-    override fun getAllSongs(): Flow<Result<List<Audio>>> {
+    override fun getAllSongs(sortOrder: SortOrder): Flow<Result<List<Audio>>> {
         return flow {
             try {
-                val audios = mediaStoreDataSource.queryMediaStore()
+                val audios = mediaStoreDataSource.queryMediaStore(sortOrder)
                 emit(Result.Success(audios.map { it.toDomain() }))
             } catch (e: CancellationException) {
 //                throw e
                 emit(Result.Error(AppError.Cancel))
             } catch (e: Exception) {
-                emit(Result.Error(AppError.Unknown("Unknown Error")))
+                emit(Result.Error(AppError.Unknown))
             }
         }
     }

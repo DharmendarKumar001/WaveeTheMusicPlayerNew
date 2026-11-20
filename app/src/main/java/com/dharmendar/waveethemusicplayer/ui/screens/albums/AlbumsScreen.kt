@@ -42,39 +42,38 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dharmendar.waveethemusicplayer.R
+import com.dharmendar.waveethemusicplayer.domain.model.SortOrder
 import com.dharmendar.waveethemusicplayer.ui.components.MiniPlayer
+import com.dharmendar.waveethemusicplayer.ui.components.SortDropDown
 import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_ALBUMS
 import com.dharmendar.waveethemusicplayer.ui.components.TopTabsNavigation
+import com.dharmendar.waveethemusicplayer.ui.mapper.toDisplayName
 import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackAction
-import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackUiState
 import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackViewModel
 import com.dharmendar.waveethemusicplayer.ui.screens.albums.components.AlbumCard
 import com.dharmendar.waveethemusicplayer.ui.screens.albums.components.AlbumsSyncFooter
 import com.dharmendar.waveethemusicplayer.ui.screens.albums.model.AlbumUi
 import com.dharmendar.waveethemusicplayer.ui.screens.home.components.HomeTopBar
-import com.dharmendar.waveethemusicplayer.ui.screens.home.model.SongUi
 import com.dharmendar.waveethemusicplayer.ui.theme.Dimens
 import com.dharmendar.waveethemusicplayer.ui.theme.PillShape
-import com.dharmendar.waveethemusicplayer.ui.theme.WaveeTheMusicPlayerTheme
 import com.dharmendar.waveethemusicplayer.ui.theme.WaveeTheme
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun AlbumsScreen(
+    modifier: Modifier = Modifier,
     onNavigateToCategory: (Int) -> Unit,
     onNavigateToAlbumDetail: (String) -> Unit = {},
-    modifier: Modifier = Modifier,
-    viewModel: AlbumsViewModel = hiltViewModel(),
+    viewModel: AlbumsViewModel,
     playbackViewModel: PlaybackViewModel
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+
+    val selectedSortOrder by viewModel.selectedSortOrder.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         viewModel.events.collectLatest { event ->
@@ -82,9 +81,11 @@ fun AlbumsScreen(
                 is AlbumsEvent.ShowToast -> {
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
                 }
+
                 is AlbumsEvent.NavigateTo -> {
                     Toast.makeText(context, "Navigate: ${event.route}", Toast.LENGTH_SHORT).show()
                 }
+
                 is AlbumsEvent.NavigateToAlbumDetail -> {
                     onNavigateToAlbumDetail(event.albumId)
                 }
@@ -93,17 +94,21 @@ fun AlbumsScreen(
     }
 
     AlbumsContent(
+        modifier = modifier,
         uiState = uiState,
+        showSortDropDown = viewModel.showSortDropDown,
+        selectedSortOrder = selectedSortOrder,
         onAction = viewModel::onAction,
         onNavigateToCategory = onNavigateToCategory,
-        playbackViewModel = playbackViewModel,
-        modifier = modifier
+        playbackViewModel = playbackViewModel
     )
 }
 
 @Composable
 fun AlbumsContent(
     uiState: AlbumsUiState,
+    showSortDropDown: Boolean,
+    selectedSortOrder: SortOrder,
     onAction: (AlbumsAction) -> Unit,
     onNavigateToCategory: (Int) -> Unit,
     playbackViewModel: PlaybackViewModel,
@@ -140,7 +145,10 @@ fun AlbumsContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = Dimens.screenHorizontalPadding, vertical = Dimens.spaceSm)
+                        .padding(
+                            horizontal = Dimens.screenHorizontalPadding,
+                            vertical = Dimens.spaceSm
+                        )
                 ) {
                     MiniPlayer(
                         songTitle = playbackState.currentSong ?: "",
@@ -151,7 +159,13 @@ fun AlbumsContent(
                         onPlayPauseClick = { playbackViewModel.onAction(PlaybackAction.OnPlayPauseClick) },
                         onPreviousClick = { playbackViewModel.onAction(PlaybackAction.OnPreviousClick) },
                         onNextClick = { playbackViewModel.onAction(PlaybackAction.OnNextClick) },
-                        onQueueClick = { playbackViewModel.onAction(PlaybackAction.ToggleQueueSheet(!playbackUi.isQueueSheetVisible)) },
+                        onQueueClick = {
+                            playbackViewModel.onAction(
+                                PlaybackAction.ToggleQueueSheet(
+                                    !playbackUi.isQueueSheetVisible
+                                )
+                            )
+                        },
                         onClick = { onAction(AlbumsAction.OnMiniPlayerClick) }
                     )
                 }
@@ -279,31 +293,49 @@ fun AlbumsContent(
                             }
 
                             // Sort pill: "Name (A-Z)"
-                            Row(
-                                modifier = Modifier
-                                    .height(32.dp)
-                                    .clip(PillShape)
-                                    .background(colors.cardBackground)
-                                    .border(Dimens.borderHairline, colors.cardBorder, PillShape)
-                                    .clickable { onAction(AlbumsAction.OnSortClick) }
-                                    .padding(horizontal = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.SwapVert,
-                                    contentDescription = stringResource(R.string.cd_sort),
-                                    tint = MaterialTheme.colorScheme.primaryContainer,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = uiState.sortOrder,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                                    color = MaterialTheme.colorScheme.onSurface
+                            Column {
+                                Row(
+                                    modifier = Modifier
+                                        .height(32.dp)
+                                        .clip(PillShape)
+                                        .background(colors.cardBackground)
+                                        .border(Dimens.borderHairline, colors.cardBorder, PillShape)
+                                        .clickable { onAction(AlbumsAction.OnSortClick) }
+                                        .padding(horizontal = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.SwapVert,
+                                        contentDescription = stringResource(R.string.cd_sort),
+                                        tint = MaterialTheme.colorScheme.primaryContainer,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = selectedSortOrder.toDisplayName(),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+
+                                SortDropDown(
+                                    showSortOrderDropDown = showSortDropDown,
+                                    selectedSortOrder = selectedSortOrder,
+                                    onDropDownClick = {
+                                        onAction(AlbumsAction.OnSortClick)
+                                    },
+                                    onSelectClick = { selectSortOrder ->
+                                        onAction(AlbumsAction.OnSortSelectClick(selectSortOrder))
+                                        onAction(AlbumsAction.OnSortClick)
+                                    }
                                 )
                             }
                         }
                     }
+
+//                    item {
+//
+//                    }
 
                     // Albums 2-column cards
                     itemsIndexed(
@@ -408,8 +440,7 @@ private val sampleAlbums = listOf(
 
 private val sampleAlbumsContentState = AlbumsUiState.Content(
     albums = sampleAlbums,
-    totalAlbumCount = 38,
-    sortOrder = "Name (A–Z)"
+    totalAlbumCount = 38
 )
 
 //@Preview(name = "Albums Content - Dark", showBackground = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)

@@ -8,6 +8,7 @@ import com.dharmendar.waveethemusicplayer.domain.model.Album
 import com.dharmendar.waveethemusicplayer.domain.model.Artist
 import com.dharmendar.waveethemusicplayer.domain.model.Audio
 import com.dharmendar.waveethemusicplayer.domain.model.Playlist
+import com.dharmendar.waveethemusicplayer.domain.model.SortOrder
 import com.dharmendar.waveethemusicplayer.domain.repository.HomeRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -25,14 +26,14 @@ class HomeRepositoryImpl @Inject constructor(
 ) : HomeRepository {
 
     /** Fetches all songs from MediaStore and enriches with favourite state from Room. */
-    override fun getAllSongs(): Flow<List<Audio>> = flow {
-        val songs = mediaStoreDataSource.queryMediaStore().map { it.toDomain() }
+    override fun getAllSongs(sortOrder: SortOrder ): Flow<List<Audio>> = flow {
+        val songs = mediaStoreDataSource.queryMediaStore(sortOrder).map { it.toDomain() }
         val favouriteIds = favouriteDao.getAllFavouriteItems().map { it.musicId }.toSet()
         emit(songs.map { it.copy(isFavorite = it.id in favouriteIds) })
     }.flowOn(Dispatchers.IO)
 
     /** Last-added songs: the 20 most recently added tracks. */
-    override fun getLastAddedSongs(): Flow<List<Audio>> = getAllSongs().map { songs ->
+    override fun getLastAddedSongs(): Flow<List<Audio>> = getAllSongs(SortOrder.TITLE_ASC).map { songs ->
         songs.sortedByDescending { it.id }.take(20)
     }
 
@@ -57,7 +58,7 @@ class HomeRepositoryImpl @Inject constructor(
     override fun getRecentlyPlayedSongs(): Flow<List<Audio>> = getLastAddedSongs()
 
     /** Albums derived from MediaStore: grouped by album name. */
-    override fun getAlbums(): Flow<List<Album>> = getAllSongs().map { songs ->
+    override fun getAlbums(sortOrder: SortOrder): Flow<List<Album>> = getAllSongs(sortOrder).map { songs ->
         songs
             .groupBy { it.album }
             .map { (albumName, tracks) ->
@@ -71,11 +72,11 @@ class HomeRepositoryImpl @Inject constructor(
                     artworkUri = first.artworkUri?.toString()
                 )
             }
-            .sortedBy { it.title }
+//            .sortedBy { it.title }
     }
 
     /** Artists derived from MediaStore: grouped by artist name. */
-    override fun getArtists(): Flow<List<Artist>> = getAllSongs().map { songs ->
+    override fun getArtists(sortOrder: SortOrder): Flow<List<Artist>> = getAllSongs(sortOrder).map { songs ->
         songs
             .groupBy { it.artist }
             .map { (artistName, tracks) ->
@@ -92,7 +93,7 @@ class HomeRepositoryImpl @Inject constructor(
                     isVerified = false
                 )
             }
-            .sortedBy { it.name }
+//            .sortedBy { it.name }
     }
 
     /** Artist by ID (the artist name is used as the ID). */
@@ -127,7 +128,7 @@ class HomeRepositoryImpl @Inject constructor(
                     Playlist(
                         id = entity.id.toString(),
                         title = entity.playlistName,
-                        trackCount = 0 // song count requires join; wired when PlaylistDetail screen is built
+//                        trackCount = 0 // song count requires join; wired when PlaylistDetail screen is built
                     )
                 }
             }
