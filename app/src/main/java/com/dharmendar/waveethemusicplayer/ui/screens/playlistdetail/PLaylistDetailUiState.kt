@@ -65,4 +65,5 @@ sealed interface PlaylistDetailEvent {
     data class ShowToast(val message: String) : PlaylistDetailEvent
     data object NavigateBack : PlaylistDetailEvent
     data class NavigateTo(val route: String) : PlaylistDetailEvent
+    data class NavigateToAddSongs(val playlistId: Int) : PlaylistDetailEvent
 }

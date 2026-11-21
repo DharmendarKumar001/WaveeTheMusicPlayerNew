@@ -30,6 +30,9 @@ sealed interface PlaybackAction {
     data object SeekFinished : PlaybackAction                      // on release
     data class PlayFromList(val audios: List<Audio>, val index: Int) : PlaybackAction
     data class PlayAudio(val audio: Audio) : PlaybackAction
+    data class MoveMusicIndex(val from:Int, val to: Int): PlaybackAction
+    data class RemoveFromQueue(val index: Int): PlaybackAction
+    data object ClearQueue : PlaybackAction
     data class ToggleQueueSheet(val visible: Boolean) : PlaybackAction
 }
 

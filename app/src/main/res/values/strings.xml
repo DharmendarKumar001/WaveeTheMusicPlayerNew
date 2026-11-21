@@ -99,6 +99,37 @@
     <string name="sheet_share_desc">Bluetooth, Nearby Share, external apps</string>
     <string name="sheet_remove_playlist">Remove from this playlist</string>
     <string name="sheet_remove_playlist_desc">File remains safely on device storage</string>
+
+    <!-- Add Songs Screen strings -->
+    <string name="title_add_songs">Add Songs</string>
+    <string name="destination_playlist">DESTINATION PLAYLIST</string>
+    <string name="search_songs_placeholder">Search songs, artists, albums</string>
+    <string name="filter_all_tracks">All Tracks</string>
+    <string name="filter_recently_added">Recently added</string>
+    <string name="filter_favorites">Favorites</string>
+    <string name="filter_albums">Albums</string>
+    <string name="filter_artists">Artists</string>
+    <string name="filter_downloads">Downloads</string>
+    <string name="selected_count_format">%1$d selected</string>
+    <string name="tap_to_toggle">Tap to toggle</string>
+    <string name="clear_all">Clear all</string>
+    <string name="clear">Clear</string>
+    <string name="action_add_count_songs">+ Add %1$d songs</string>
+    <string name="action_done_adding">Done Adding (%1$d)</string>
+    <string name="matches_in_library">MATCHES IN LIBRARY (%1$d)</string>
+    <string name="search_query_prefix">Search query: \'%1$s\'</string>
+    <string name="already_added">ALREADY ADDED</string>
+    <string name="no_songs_found_for_query">No songs found for \'%1$s\'</string>
+    <string name="no_songs_found_query_desc">Check your spelling or search your local library by artist or album.</string>
+    <string name="no_songs_device_title">No songs found on your device</string>
+    <string name="no_songs_device_desc">Wavee couldn\'t find any audio files in your local storage or SD card. Ensure your music files standard audio format (FLAC, MP3, WAV, AAC) and try scanning again.</string>
+    <string name="action_rescan_library">Rescan library</string>
+    <string name="action_select_storage_folder">Select storage folder</string>
+    <string name="tips_offline_music">Tips for offline music</string>
+    <string name="tips_offline_music_desc">Files stored under \'Music\' or \'Download\' are automatically indexed once storage permissions are allowed.</string>
+    <string name="badge_new">NEW</string>
+    <string name="action_undo">Undo</string>
+    <string name="songs_added_snackbar">%1$d songs added to playlist</string>
     <string name="subtitle_your_playlists">%1$d Playlists • Auto-synced</string>
     <string name="sort_recent">Recent</string>
     <string name="action_create_new">Create New</string>
@@ -149,4 +180,18 @@
     <string name="cd_rescan">Rescan library</string>
     <string name="cd_sort">Sort order</string>
     <string name="cd_storage">Storage</string>
+
+    <!-- Queue Screen -->
+    <string name="title_queue">Queue</string>
+    <string name="now_playing_caps">NOW PLAYING</string>
+    <string name="tag_lossless_24bit">Lossless 24-bit</string>
+    <string name="playing_from_prefix">Playing from %1$s</string>
+    <string name="up_next">Up Next</string>
+    <string name="queue_count_duration_format">%1$d songs • %2$s</string>
+    <string name="action_clear_queue">Clear</string>
+    <string name="badge_moving">Moving</string>
+    <string name="autoplay_similar_tracks">Autoplay similar tracks</string>
+    <string name="autoplay_similar_desc">Ambient &amp; Synthwave Radio</string>
+    <string name="cd_drag_handle">Drag to reorder</string>
+    <string name="queue_empty_title">Queue is empty</string>
 </resources>

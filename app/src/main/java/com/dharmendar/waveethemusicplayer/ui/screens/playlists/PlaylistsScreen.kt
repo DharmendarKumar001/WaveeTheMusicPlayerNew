@@ -315,13 +315,6 @@ fun PlaylistsContent(
             }
 
             is PlaylistsUiState.Content -> {
-//
-//                Box(
-//                    modifier = modifier.fillMaxSize(),
-//                    contentAlignment = Alignment.Center
-//                ){
-
-//                }
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
                     modifier = Modifier
@@ -423,8 +416,13 @@ fun PlaylistsContent(
                             onPlaylistClick = {
                                 onAction(PlaylistsAction.OnPlaylistClick(it))
                             },
-                            onPlayClick = { onAction(PlaylistsAction.OnPlayPlaylistClick(it)) },
-                            onOptionsClick = { onAction(PlaylistsAction.OnPlaylistOptionsClick(it)) },
+                            onPlayClick = {
+                                onAction(PlaylistsAction.OnPlayPlaylistClick(it))
+                                onPlaybackAction(PlaybackAction.PlayFromList(it.audios, 0))
+                            },
+                            onOptionsClick = {
+                                onAction(PlaylistsAction.OnPlaylistOptionsClick(it))
+                            },
                             artworkGradient = chosenGradient
                         )
                     }

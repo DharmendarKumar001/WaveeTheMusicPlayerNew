@@ -175,10 +175,10 @@ class PlaylistDetailViewModel @Inject constructor(
                 }
             }
 
-            // Empty State Actions
+            // Empty State Actions / Add Songs
             is PlaylistDetailAction.OnAddSongsClick -> {
                 viewModelScope.launch {
-                    _events.send(PlaylistDetailEvent.ShowToast("Add songs to playlist"))
+                    _events.send(PlaylistDetailEvent.NavigateToAddSongs(playlistId))
                 }
             }
 

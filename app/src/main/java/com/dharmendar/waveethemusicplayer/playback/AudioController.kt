@@ -249,10 +249,27 @@ class AudioController @Inject constructor(@ApplicationContext context: Context) 
         val count = controller.mediaItemCount
         if (currentIndex !in 0 until count || newIndex !in 0 until count || currentIndex == newIndex) return
         controller.moveMediaItem(currentIndex, newIndex)
+        if (currentIndex in _queueSongs.value.indices && newIndex in _queueSongs.value.indices) {
+            val list = _queueSongs.value.toMutableList()
+            val item = list.removeAt(currentIndex)
+            list.add(newIndex, item)
+            _queueSongs.value = list
+        }
     }
 
     fun removeMusicFromQueue(removeIndex: Int) {
         mediaController?.removeMediaItem(removeIndex)
+        if (removeIndex in _queueSongs.value.indices) {
+            val list = _queueSongs.value.toMutableList()
+            list.removeAt(removeIndex)
+            _queueSongs.value = list
+        }
+    }
+
+    fun clearQueue() {
+        mediaController?.clearMediaItems()
+        _queueSongs.value = emptyList()
+        updatePlaybackState()
     }
 
 //    suspend fun updateCurrentPositionFrequently() {
@@ -364,6 +381,7 @@ class AudioController @Inject constructor(@ApplicationContext context: Context) 
 
     fun playFromList(audios: List<Audio>, startIndex: Int) {
         Log.d(TAG, "playFromList() called: size = ${audios.size}, startIndex = $startIndex")
+        _queueSongs.value = audios
         mediaController?.let { controller ->
             val mediaItems = audios.map { audio ->
                 MediaItem.Builder().apply {

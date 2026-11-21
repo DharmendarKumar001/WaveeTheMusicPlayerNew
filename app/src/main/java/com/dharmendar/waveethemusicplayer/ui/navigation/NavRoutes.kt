@@ -28,8 +28,14 @@ sealed interface NavRoutes {
     data class PlaylistDetail(val playlistId: Int) : NavRoutes
 
     @Serializable
+    data class AddSongs(val playlistId: Int) : NavRoutes
+
+    @Serializable
     data object Folders : NavRoutes
 
     @Serializable
     data object Favorites : NavRoutes
+
+    @Serializable
+    data object Queue : NavRoutes
 }

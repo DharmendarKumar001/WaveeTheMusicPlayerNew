@@ -246,7 +246,9 @@ fun ArtistDetailContent(
                             onShuffleClick = {
                                 if (uiState.popularSongs.isNotEmpty()) {
                                     playbackViewModel.onAction(PlaybackAction.ToggleShuffle)
-                                    playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.popularSongs, 0))
+                                    val maxIndex = uiState.popularSongs.size - 1
+                                    val randomPlayIndex = (0..maxIndex ).random()
+                                    playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.popularSongs, randomPlayIndex))
                                 }
                             },
                             isFavorite = uiState.isFavorite,

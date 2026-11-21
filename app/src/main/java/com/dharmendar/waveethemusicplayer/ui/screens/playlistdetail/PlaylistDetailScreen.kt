@@ -57,6 +57,7 @@ import kotlinx.coroutines.flow.collectLatest
 @Composable
 fun PlaylistDetailScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToAddSongs: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: PlaylistDetailViewModel = hiltViewModel(),
     playbackViewModel: PlaybackViewModel
@@ -77,6 +78,10 @@ fun PlaylistDetailScreen(
 
                 is PlaylistDetailEvent.NavigateTo -> {
                     Toast.makeText(context, "Navigate: ${event.route}", Toast.LENGTH_SHORT).show()
+                }
+
+                is PlaylistDetailEvent.NavigateToAddSongs -> {
+                    onNavigateToAddSongs(event.playlistId)
                 }
             }
         }
@@ -356,8 +361,10 @@ fun PlaylistDetailContent(
                                 },
                                 onShuffleClick = {
                                     if (uiState.songs.isNotEmpty()) {
+                                        val maxIndex = uiState.songs.size - 1
+                                        val randomPlayIndex = (0..maxIndex ).random()
                                         playbackViewModel.onAction(PlaybackAction.ToggleShuffle)
-                                        playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.songs, 0))
+                                        playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.songs, randomPlayIndex))
                                     }
                                 },
                                 onAddSongsClick = { onAction(PlaylistDetailAction.OnAddSongsClick) },

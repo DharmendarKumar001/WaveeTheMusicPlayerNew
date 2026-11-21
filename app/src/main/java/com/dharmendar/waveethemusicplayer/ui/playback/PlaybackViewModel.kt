@@ -84,6 +84,7 @@ class PlaybackViewModel @Inject constructor(
                 audioController.toggleShuffleMode()
             }
             is PlaybackAction.PlayFromList -> {
+
                 audioController.playFromList(action.audios, action.index)
             }
             is PlaybackAction.PlayAudio -> {
@@ -95,10 +96,20 @@ class PlaybackViewModel @Inject constructor(
             is PlaybackAction.SeekChange -> {
                 local.update { it.copy(dragPositionMs = action.positionMs) }
             }
+            is PlaybackAction.MoveMusicIndex -> {
+                audioController.moveMusicIndex(currentIndex = action.from, newIndex = action.to)
+            }
+            is PlaybackAction.RemoveFromQueue -> {
+                audioController.removeMusicFromQueue(action.index)
+            }
+            PlaybackAction.ClearQueue -> {
+                audioController.clearQueue()
+            }
             PlaybackAction.SeekFinished -> {
                 local.value.dragPositionMs?.let { audioController.seekTo(position = it) }
                 local.update { it.copy(dragPositionMs = null) }
             }
+
         }
     }
 }

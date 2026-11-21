@@ -111,7 +111,7 @@ fun SongsContent(
 
     val playbackState by  playbackViewModel.playbackState.collectAsState()
     val playbackUiState by  playbackViewModel.uiState.collectAsState()
-//    val uiStatee by uiState
+//    val uiState by uiState
 
     Scaffold(
         modifier = modifier
@@ -302,7 +302,9 @@ fun SongsContent(
                             onShuffleAllClick = {
                                 if (uiState.songs.isNotEmpty()) {
                                     playbackViewModel.onAction(PlaybackAction.ToggleShuffle)
-                                    playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.songs, 0))
+                                    val maxIndex = uiState.songs.size - 1
+                                    val randomPlayIndex = (0..maxIndex ).random()
+                                    playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.songs, randomPlayIndex))
                                 }
                             },
                             onSortClick = {selectedSortOrder->

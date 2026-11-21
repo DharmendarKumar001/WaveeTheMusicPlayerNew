@@ -12,6 +12,7 @@ import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_FAVOURITES
 import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_FOR_YOU
 import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_PLAYLISTS
 import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_SONGS
+import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackAction
 import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackViewModel
 import com.dharmendar.waveethemusicplayer.ui.screens.albumdetail.AlbumDetailScreen
 import com.dharmendar.waveethemusicplayer.ui.screens.albums.AlbumsScreen
@@ -58,7 +59,15 @@ fun WaveeNavHost(
     val songsViewModel: SongsViewModel = hiltViewModel()
     val artistsViewModel: ArtistsViewModel = hiltViewModel()
     val albumsViewModel: AlbumsViewModel = hiltViewModel()
-//    val playlistDetailView: PlaylistDetailViewModel = hiltViewModel()
+
+    androidx.compose.runtime.LaunchedEffect(playbackViewModel) {
+        playbackViewModel.uiState.collect { state ->
+            if (state.isQueueSheetVisible) {
+                navController.navigate(NavRoutes.Queue)
+                playbackViewModel.onAction(PlaybackAction.ToggleQueueSheet(false))
+            }
+        }
+    }
 
     NavHost(
         navController = navController,
@@ -139,13 +148,34 @@ fun WaveeNavHost(
                 onNavigateBack = {
                     navController.popBackStack()
                 },
+                onNavigateToAddSongs = { playlistId ->
+                    navController.navigate(NavRoutes.AddSongs(playlistId = playlistId))
+                },
                 playbackViewModel = playbackViewModel,
+            )
+        }
+
+        composable<NavRoutes.AddSongs> {
+            com.dharmendar.waveethemusicplayer.ui.screens.addsongs.AddSongsBottomSheet(
+                onDismiss = {
+                    navController.popBackStack()
+                },
+                playbackViewModel = playbackViewModel
             )
         }
 
         composable<NavRoutes.Favorites> {
             FavoritesScreen(
                 onNavigateToCategory = ::handleCategoryNavigation,
+                playbackViewModel = playbackViewModel
+            )
+        }
+
+        composable<NavRoutes.Queue> {
+            com.dharmendar.waveethemusicplayer.ui.screens.queue.QueueBottomSheet(
+                onDismiss = {
+                    navController.popBackStack()
+                },
                 playbackViewModel = playbackViewModel
             )
         }
