@@ -33,6 +33,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dharmendar.waveethemusicplayer.R
+import com.dharmendar.waveethemusicplayer.domain.model.SortOrder
+import com.dharmendar.waveethemusicplayer.ui.components.SortDropDown
+import com.dharmendar.waveethemusicplayer.ui.mapper.toDisplayName
 import com.dharmendar.waveethemusicplayer.ui.theme.BadgeShape
 import com.dharmendar.waveethemusicplayer.ui.theme.CardShape
 import com.dharmendar.waveethemusicplayer.ui.theme.Dimens
@@ -121,10 +124,12 @@ fun FavoritesHeroCard(
 
 @Composable
 fun FavoritesActionButtonsBar(
+    showSortDropDown: Boolean,
+    selectedSortOrder: SortOrder,
+    onSortSelect:(SortOrder) -> Unit,
     onPlayAllClick: () -> Unit,
     onShuffleClick: () -> Unit,
     onSortClick: () -> Unit,
-    sortText: String,
     modifier: Modifier = Modifier
 ) {
     val colors = WaveeTheme.customColors
@@ -189,27 +194,39 @@ fun FavoritesActionButtonsBar(
         Spacer(modifier = Modifier.weight(1f))
 
         // Recent Sort Pill (Right-aligned)
-        Row(
-            modifier = Modifier
-                .height(36.dp)
-                .clip(PillShape)
-                .background(colors.cardBackground)
-                .border(Dimens.borderHairline, colors.cardBorder, PillShape)
-                .clickable(onClick = onSortClick)
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.SwapVert,
-                contentDescription = stringResource(R.string.cd_sort),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp)
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-                text = sortText,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
-                color = MaterialTheme.colorScheme.onSurface
+        Column {
+            Row(
+                modifier = Modifier
+                    .height(36.dp)
+                    .clip(PillShape)
+                    .background(colors.cardBackground)
+                    .border(Dimens.borderHairline, colors.cardBorder, PillShape)
+                    .clickable(onClick = onSortClick)
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.SwapVert,
+                    contentDescription = selectedSortOrder.toDisplayName(),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = selectedSortOrder.toDisplayName(),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            SortDropDown(
+                selectedSortOrder = selectedSortOrder,
+                onDropDownClick = onSortClick,
+                showSortOrderDropDown = showSortDropDown,
+                onSelectClick = {selectedSort->
+                    onSortSelect(selectedSort)
+                    onSortClick()
+                }
             )
         }
     }

@@ -37,5 +37,5 @@ sealed interface NavRoutes {
     data object Favorites : NavRoutes
 
     @Serializable
-    data object Queue : NavRoutes
+    data object NowPlaying : NavRoutes
 }

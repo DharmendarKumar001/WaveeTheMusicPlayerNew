@@ -16,8 +16,8 @@ interface HomeRepository {
     fun getPlaylists(): Flow<List<Playlist>>
     fun getArtists(sortOrder: SortOrder = SortOrder.TITLE_ASC): Flow<List<Artist>>
     fun getAlbums(sortOrder: SortOrder = SortOrder.TITLE_ASC): Flow<List<Album>>
-    fun getArtistById(artistId: String): Flow<Artist?>
-    fun getSongsByArtist(artistName: String): Flow<List<Audio>>
-    fun getAlbumById(albumId: String): Flow<Album?>
-    fun getSongsByAlbum(albumName: String): Flow<List<Audio>>
+    fun getArtistById(artistId: String, sortOrder: SortOrder): Flow<Artist?>
+    fun getSongsByArtist(artistName: String, sortOrder: SortOrder): Flow<List<Audio>>
+    fun getAlbumById(albumId: String, sortOrder: SortOrder): Flow<Album?>
+    fun getSongsByAlbum(albumName: String, sortOrder: SortOrder): Flow<List<Audio>>
 }

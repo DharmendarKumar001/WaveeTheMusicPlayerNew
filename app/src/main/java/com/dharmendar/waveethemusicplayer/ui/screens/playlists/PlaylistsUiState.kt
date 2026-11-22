@@ -3,6 +3,7 @@ package com.dharmendar.waveethemusicplayer.ui.screens.playlists
 import androidx.compose.runtime.Immutable
 import com.dharmendar.waveethemusicplayer.data.local.room.playlist.PlaylistEntity
 import com.dharmendar.waveethemusicplayer.domain.model.Audio
+import com.dharmendar.waveethemusicplayer.domain.model.SortOrder
 import com.dharmendar.waveethemusicplayer.ui.screens.playlistdetail.PlaylistDetailEvent
 import com.dharmendar.waveethemusicplayer.ui.screens.playlists.model.PlaylistUi
 
@@ -14,7 +15,6 @@ sealed interface PlaylistsUiState {
         val playlists: List<PlaylistUi>,
 //        val songs: List<Audio>,
         val totalPlaylistCount: Int = 14,
-        val sortOrder: String = "Recent",
         val syncErrorsCount: Int = 12
     ) : PlaylistsUiState
 
@@ -32,6 +32,7 @@ sealed interface PlaylistsAction {
     data class OnPlaylistNewValue(val playlistName: String) : PlaylistsAction
     data class OnCreateNewPlaylistClick(val playlistName: String) : PlaylistsAction
     data object OnSortClick : PlaylistsAction
+    data class OnSortOrderSelect(val selectSortOrder: SortOrder) : PlaylistsAction
     data object OnFolderAutoSyncClick : PlaylistsAction
     data object OnSearchClick : PlaylistsAction
     data object OnSettingsClick : PlaylistsAction

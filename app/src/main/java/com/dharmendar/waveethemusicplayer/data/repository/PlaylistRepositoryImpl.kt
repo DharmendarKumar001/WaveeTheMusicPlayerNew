@@ -1,5 +1,6 @@
 package com.dharmendar.waveethemusicplayer.data.repository
 
+import androidx.compose.ui.text.intl.Locale
 import com.dharmendar.waveethemusicplayer.common.AppError
 import com.dharmendar.waveethemusicplayer.common.Result
 import com.dharmendar.waveethemusicplayer.data.local.room.playlist.PlaylistDao
@@ -9,6 +10,7 @@ import com.dharmendar.waveethemusicplayer.data.mapper.toPlaylist
 import com.dharmendar.waveethemusicplayer.data.source.MediaStoreDataSource
 import com.dharmendar.waveethemusicplayer.domain.model.Audio
 import com.dharmendar.waveethemusicplayer.domain.model.Playlist
+import com.dharmendar.waveethemusicplayer.domain.model.SortOrder
 import com.dharmendar.waveethemusicplayer.domain.repository.PlaylistRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -142,8 +144,8 @@ class PlaylistRepositoryImpl @Inject constructor(
         }
     }
 
-    override fun observePlaylists(): Flow<List<Playlist>> {
-        return playlistDao.observeAllPlaylists().map { playlistEntities ->
+    override fun observePlaylists(sortOrder: SortOrder): Flow<List<Playlist>> {
+        return playlistDao.observeAllPlaylists(sortOrder).map { playlistEntities ->
             val audios = mediaStoreDataSource.queryMediaStore().map { it.toDomain() }
             val audioMap = audios.associateBy { it.id }
 
@@ -158,20 +160,27 @@ class PlaylistRepositoryImpl @Inject constructor(
         }.flowOn(Dispatchers.IO)
     }
 
-    override suspend fun getPlaylistById(playlistId: Int): Result<Playlist> {
+    override suspend fun getPlaylistById(playlistId: Int, sortOrder: SortOrder): Result<Playlist> {
         return try {
             val playlistEntity = playlistDao.getPlaylistById(playlistId)
                 ?: return Result.Error(AppError.Null)
 
-            val audios = mediaStoreDataSource.queryMediaStore().map { it.toDomain() }
+            val audios = mediaStoreDataSource.queryMediaStore(sortOrder).map { it.toDomain() }
             val audioMap = audios.associateBy { it.id }
 
             val playlistSongs = playlistEntity.songIds.mapNotNull { audioMap[it] }
-            val playlistArtworkUri = playlistSongs.firstNotNullOfOrNull { it.artworkUri }
+            val sortedSongs = when(sortOrder){
+                SortOrder.TITLE_ASC -> playlistSongs.sortedBy { it.title }
+                SortOrder.TITLE_DESC -> playlistSongs.sortedByDescending { it.title }
+                SortOrder.DATE_ADDED_ASC -> playlistSongs.sortedBy { it.addedDateText?.toLong() }
+                SortOrder.DATE_ADDED_DESC -> playlistSongs.sortedByDescending { it.addedDateText?.toLong() }
+            }
+
+            val playlistArtworkUri = sortedSongs.firstNotNullOfOrNull { it.artworkUri }
 
             val playlist = playlistEntity.toPlaylist(
                 artworkUri = playlistArtworkUri,
-                audios = playlistSongs
+                audios = sortedSongs
             )
 
             Result.Success(playlist)

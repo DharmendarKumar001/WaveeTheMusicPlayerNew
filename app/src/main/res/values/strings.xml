@@ -9,13 +9,13 @@
     <string name="tab_folders">Folders</string>
 
 
-<!--    Sort Order Display Name-->
+    <!--    Sort Order Display Name-->
     <string name="sort_name_asc">Name (A-Z)</string>
     <string name="sort_name_desc">Name (Z-A)</string>
     <string name="sort_added_asc">Date Added (ASC)</string>
     <string name="sort_added_desc">Date Added (Desc)</string>
 
-<!--    Error Message-->
+    <!--    Error Message-->
     <string name="error_unknown">Permission Denied</string>
     <string name="error_permission_denied">Permission Denied</string>
     <string name="error_storage">Permission Denied</string>
@@ -27,7 +27,7 @@
     <string name="section_recently_played">Recently Played</string>
 
     <string name="title_all_songs">All Songs</string>
-<!--    <string name="subtitle_all_songs">%1$d songs on your device • %2$s</string>-->
+    <!--    <string name="subtitle_all_songs">%1$d songs on your device • %2$s</string>-->
     <string name="subtitle_all_songs">%1$d songs on your device </string>
     <string name="action_shuffle_all">Shuffle All</string>
     <string name="device_storage_title">Device Storage</string>
@@ -194,4 +194,12 @@
     <string name="autoplay_similar_desc">Ambient &amp; Synthwave Radio</string>
     <string name="cd_drag_handle">Drag to reorder</string>
     <string name="queue_empty_title">Queue is empty</string>
+
+    <!-- Now Playing Screen -->
+    <string name="title_now_playing">NOW PLAYING</string>
+    <string name="playing_from_album">PLAYING FROM ALBUM</string>
+    <string name="audio_quality_pill_format">• FLAC • 24-bit / 96kHz • Lossless</string>
+    <string name="cd_collapse">Collapse</string>
+    <string name="cd_repeat">Repeat</string>
+    <string name="cd_shuffle">Shuffle</string>
 </resources>

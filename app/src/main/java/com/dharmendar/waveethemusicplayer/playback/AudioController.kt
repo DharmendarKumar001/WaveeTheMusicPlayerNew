@@ -320,6 +320,17 @@ class AudioController @Inject constructor(@ApplicationContext context: Context) 
         mediaController?.seekTo(position)
     }
 
+    fun seekToQueueItem(index: Int) {
+        mediaController?.let { controller ->
+            val count = controller.mediaItemCount
+            if (index in 0 until count) {
+                controller.seekToDefaultPosition(index)
+                controller.play()
+                updatePlaybackState()
+            }
+        }
+    }
+
     fun skipToNext() {
         mediaController?.seekToNext()
     }

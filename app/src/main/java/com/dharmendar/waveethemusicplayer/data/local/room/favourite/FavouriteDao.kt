@@ -14,6 +14,9 @@ interface FavouriteDao {
     @Query("SELECT * FROM favourite_songs")
     suspend fun getAllFavouriteItems(): List<FavouriteEntity>
 
+    @Query("SELECT * FROM favourite_songs")
+    fun observeAllFavouriteItems(): Flow<List<FavouriteEntity>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insetFavouriteId(favouriteItem: FavouriteEntity)
 

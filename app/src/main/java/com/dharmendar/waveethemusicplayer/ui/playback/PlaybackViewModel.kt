@@ -44,27 +44,17 @@ class PlaybackViewModel @Inject constructor(
             isQueueSheetVisible = local.isQueueSheetVisible,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlaybackUiState())
-    private var _showMiniPlayer = MutableStateFlow(false)
-    val showMiniPlayer: StateFlow<Boolean> = _showMiniPlayer.asStateFlow()
+
+
+//    private var _showMiniPlayer = MutableStateFlow(false)
+//    val showMiniPlayer: StateFlow<Boolean> = _showMiniPlayer.asStateFlow()
     val playbackState = audioController.playbackState
 
-//    fun updateCurrentPositionFrequently() {
-//        viewModelScope.launch {
-//            combine(
-//                audioController.playbackState
-//                    .map { it.isPlaying }
-//                    .distinctUntilChanged(),
-//                uiState.value.
-//                }.distinctUntilChanged()
-//            ) { isPlaying, isSeeking ->
-//                isPlaying && !isSeeking
-//            }.distinctUntilChanged()
-//                .collectLatest { shouldUpdate ->
-//                    if (shouldUpdate) {
-//                        audioController.updateCurrentPositionFrequently()
-//                    }
-//                }
-//        }
+//    var showQueueSheet by mutableStateOf(false)
+////
+//    fun showHideQueueSheet(){
+//        showQueueSheet = !showQueueSheet
+//    }
 
     fun onAction(action: PlaybackAction){
         when(action) {
@@ -101,6 +91,9 @@ class PlaybackViewModel @Inject constructor(
             }
             is PlaybackAction.RemoveFromQueue -> {
                 audioController.removeMusicFromQueue(action.index)
+            }
+            is PlaybackAction.SeekToQueueIndex -> {
+                audioController.seekToQueueItem(action.index)
             }
             PlaybackAction.ClearQueue -> {
                 audioController.clearQueue()

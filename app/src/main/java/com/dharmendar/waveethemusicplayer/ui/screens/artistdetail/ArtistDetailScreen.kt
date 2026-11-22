@@ -45,7 +45,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dharmendar.waveethemusicplayer.R
+import com.dharmendar.waveethemusicplayer.domain.model.SortOrder
 import com.dharmendar.waveethemusicplayer.ui.components.MiniPlayer
+import com.dharmendar.waveethemusicplayer.ui.components.SortDropDown
+import com.dharmendar.waveethemusicplayer.ui.mapper.toDisplayName
 import com.dharmendar.waveethemusicplayer.ui.screens.artistdetail.components.ArtistActionButtonsBar
 import com.dharmendar.waveethemusicplayer.ui.screens.artistdetail.components.ArtistDetailTopBar
 import com.dharmendar.waveethemusicplayer.ui.screens.artistdetail.components.ArtistHeroHeader
@@ -53,6 +56,7 @@ import com.dharmendar.waveethemusicplayer.ui.screens.artistdetail.components.Pop
 import com.dharmendar.waveethemusicplayer.ui.screens.artists.model.ArtistUi
 import com.dharmendar.waveethemusicplayer.ui.screens.home.model.SongUi
 import com.dharmendar.waveethemusicplayer.ui.screens.home.model.toSong
+import com.dharmendar.waveethemusicplayer.ui.screens.playlists.PlaylistsAction
 import com.dharmendar.waveethemusicplayer.ui.theme.Dimens
 import com.dharmendar.waveethemusicplayer.ui.theme.PillShape
 import com.dharmendar.waveethemusicplayer.ui.theme.WaveeTheMusicPlayerTheme
@@ -64,10 +68,13 @@ fun ArtistDetailScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ArtistDetailViewModel = hiltViewModel(),
-    playbackViewModel: PlaybackViewModel
+    playbackViewModel: PlaybackViewModel,
+    onNavigateToNowPlaying: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+
+    val selectedSortOrder by viewModel.selectedSortOrder.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         viewModel.events.collectLatest { event ->
@@ -79,7 +86,12 @@ fun ArtistDetailScreen(
                     onNavigateBack()
                 }
                 is ArtistDetailEvent.NavigateTo -> {
-                    Toast.makeText(context, "Navigate: ${event.route}", Toast.LENGTH_SHORT).show()
+                    if (event.route == "player") {
+                        onNavigateToNowPlaying()
+                    } else {
+                        Toast.makeText(context, "Navigate: ${event.route}", Toast.LENGTH_SHORT)
+                            .show()
+                    }
                 }
             }
         }
@@ -87,6 +99,8 @@ fun ArtistDetailScreen(
 
     ArtistDetailContent(
         uiState = uiState,
+        showSortDropDown = viewModel.showSortDropDown,
+        selectedSortOrder = selectedSortOrder,
         onAction = viewModel::onAction,
         playbackViewModel = playbackViewModel,
         modifier = modifier
@@ -96,6 +110,8 @@ fun ArtistDetailScreen(
 @Composable
 fun ArtistDetailContent(
     uiState: ArtistDetailUiState,
+    showSortDropDown: Boolean,
+    selectedSortOrder: SortOrder,
     onAction: (ArtistDetailAction) -> Unit,
     playbackViewModel: PlaybackViewModel,
     modifier: Modifier = Modifier
@@ -272,27 +288,41 @@ fun ArtistDetailContent(
                                 modifier = Modifier.weight(1f)
                             )
 
-                            Row(
-                                modifier = Modifier
-                                    .height(32.dp)
-                                    .clip(PillShape)
-                                    .background(colors.cardBackground)
-                                    .border(Dimens.borderHairline, colors.cardBorder, PillShape)
-                                    .clickable { onAction(ArtistDetailAction.OnFilterPopularClick) }
-                                    .padding(horizontal = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.SwapVert,
-                                    contentDescription = stringResource(R.string.cd_sort),
-                                    tint = MaterialTheme.colorScheme.primaryContainer,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = stringResource(R.string.filter_popular),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                                    color = MaterialTheme.colorScheme.onSurface
+                            Column {
+                                Row(
+                                    modifier = Modifier
+                                        .height(32.dp)
+                                        .clip(PillShape)
+                                        .background(colors.cardBackground)
+                                        .border(Dimens.borderHairline, colors.cardBorder, PillShape)
+                                        .clickable { onAction(ArtistDetailAction.OnSortClick) }
+                                        .padding(horizontal = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.SwapVert,
+                                        contentDescription = selectedSortOrder.toDisplayName(),
+                                        tint = MaterialTheme.colorScheme.primaryContainer,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = selectedSortOrder.toDisplayName(),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+
+                                SortDropDown(
+                                    showSortOrderDropDown = showSortDropDown,
+                                    selectedSortOrder = selectedSortOrder,
+                                    onDropDownClick = {
+                                        onAction(ArtistDetailAction.OnSortClick)
+                                    },
+                                    onSelectClick = { selectSortOrder ->
+                                        onAction(ArtistDetailAction.OnSortSelect(selectSortOrder))
+                                        onAction(ArtistDetailAction.OnSortClick)
+                                    }
                                 )
                             }
                         }

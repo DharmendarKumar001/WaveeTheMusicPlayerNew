@@ -2,6 +2,7 @@ package com.dharmendar.waveethemusicplayer.ui.screens.artistdetail
 
 import androidx.compose.runtime.Immutable
 import com.dharmendar.waveethemusicplayer.domain.model.Audio
+import com.dharmendar.waveethemusicplayer.domain.model.SortOrder
 import com.dharmendar.waveethemusicplayer.ui.screens.artists.model.ArtistUi
 
 sealed interface ArtistDetailUiState {
@@ -28,7 +29,8 @@ sealed interface ArtistDetailAction {
     data object OnToggleFavoriteClick : ArtistDetailAction
     data object OnBackClick : ArtistDetailAction
     data object OnMoreOptionsClick : ArtistDetailAction
-    data object OnFilterPopularClick : ArtistDetailAction
+    data object OnSortClick : ArtistDetailAction
+    data class OnSortSelect(val selectedSort: SortOrder) : ArtistDetailAction
     data object OnMiniPlayerClick : ArtistDetailAction
     data object OnRetryClick : ArtistDetailAction
 }

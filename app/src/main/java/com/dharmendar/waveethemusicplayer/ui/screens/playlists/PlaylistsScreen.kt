@@ -53,12 +53,16 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dharmendar.waveethemusicplayer.R
+import com.dharmendar.waveethemusicplayer.domain.model.SortOrder
 import com.dharmendar.waveethemusicplayer.playback.AudioPlaybackState
 import com.dharmendar.waveethemusicplayer.ui.components.MiniPlayer
+import com.dharmendar.waveethemusicplayer.ui.components.SortDropDown
 import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_PLAYLISTS
 import com.dharmendar.waveethemusicplayer.ui.components.TopTabsNavigation
+import com.dharmendar.waveethemusicplayer.ui.mapper.toDisplayName
 import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackUiState
 import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackViewModel
+import com.dharmendar.waveethemusicplayer.ui.screens.albums.AlbumsAction
 import com.dharmendar.waveethemusicplayer.ui.screens.home.components.HomeTopBar
 import com.dharmendar.waveethemusicplayer.ui.screens.playlists.components.CreatePlaylistCard
 import com.dharmendar.waveethemusicplayer.ui.screens.playlists.components.CreatePlaylistDialog
@@ -78,12 +82,15 @@ fun PlaylistsScreen(
     onNavigateToArtistDetail: (Int) -> Unit = {},
     onNavigateToPlaylistDetail: (Int) -> Unit = onNavigateToArtistDetail,
     viewModel: PlaylistsViewModel = hiltViewModel(),
-    playbackViewModel: PlaybackViewModel
+    playbackViewModel: PlaybackViewModel,
+    onNavigateToNowPlaying: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val playbackState by playbackViewModel.playbackState.collectAsStateWithLifecycle()
     val playbackUi by playbackViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+
+    val selectedSortOrder by viewModel.selectedSortOrder.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         viewModel.events.collectLatest { event ->
@@ -93,7 +100,11 @@ fun PlaylistsScreen(
                 }
 
                 is PlaylistsEvent.NavigateTo -> {
-                    Toast.makeText(context, "Navigate: ${event.route}", Toast.LENGTH_SHORT).show()
+                    if (event.route == "player") {
+                        onNavigateToNowPlaying()
+                    } else {
+                        Toast.makeText(context, "Navigate: ${event.route}", Toast.LENGTH_SHORT).show()
+                    }
                 }
 
                 is PlaylistsEvent.NavigateToPlaylistDetail -> {
@@ -105,6 +116,8 @@ fun PlaylistsScreen(
 
     PlaylistsContent(
         uiState = uiState,
+        showSortDropDown = viewModel.showSortDropDown,
+        selectedSortOrder = selectedSortOrder,
         showCreatePlaylistDialog = viewModel.showCreatePlaylist,
         newPlaylistValue = viewModel.newPlaylistValue,
         playbackState = playbackState,
@@ -119,6 +132,8 @@ fun PlaylistsScreen(
 @Composable
 fun PlaylistsContent(
     modifier: Modifier = Modifier,
+    showSortDropDown: Boolean,
+    selectedSortOrder: SortOrder,
     uiState: PlaylistsUiState,
     showCreatePlaylistDialog: Boolean,
     playbackState: AudioPlaybackState,
@@ -359,27 +374,41 @@ fun PlaylistsContent(
                             }
 
                             // Recent sort pill
-                            Row(
-                                modifier = Modifier
-                                    .height(32.dp)
-                                    .clip(PillShape)
-                                    .background(colors.cardBackground)
-                                    .border(Dimens.borderHairline, colors.cardBorder, PillShape)
-                                    .clickable { onAction(PlaylistsAction.OnSortClick) }
-                                    .padding(horizontal = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.SwapVert,
-                                    contentDescription = stringResource(R.string.cd_sort),
-                                    tint = MaterialTheme.colorScheme.primaryContainer,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = uiState.sortOrder,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                                    color = MaterialTheme.colorScheme.onSurface
+                            Column {
+                                Row(
+                                    modifier = Modifier
+                                        .height(32.dp)
+                                        .clip(PillShape)
+                                        .background(colors.cardBackground)
+                                        .border(Dimens.borderHairline, colors.cardBorder, PillShape)
+                                        .clickable { onAction(PlaylistsAction.OnSortClick) }
+                                        .padding(horizontal = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.SwapVert,
+                                        contentDescription = stringResource(R.string.cd_sort),
+                                        tint = MaterialTheme.colorScheme.primaryContainer,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = selectedSortOrder.toDisplayName(),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+
+                                SortDropDown(
+                                    showSortOrderDropDown = showSortDropDown,
+                                    selectedSortOrder = selectedSortOrder,
+                                    onDropDownClick = {
+                                        onAction(PlaylistsAction.OnSortClick)
+                                    },
+                                    onSelectClick = { selectSortOrder ->
+                                        onAction(PlaylistsAction.OnSortOrderSelect(selectSortOrder))
+                                        onAction(PlaylistsAction.OnSortClick)
+                                    }
                                 )
                             }
                         }
@@ -506,6 +535,8 @@ fun PlaylistsScreenEmptyPreview() {
     WaveeTheMusicPlayerTheme {
         PlaylistsContent(
             uiState = PlaylistsUiState.Empty,
+            showSortDropDown = false,
+            selectedSortOrder = SortOrder.TITLE_ASC,
             showCreatePlaylistDialog = false,
             newPlaylistValue = "",
             playbackState = AudioPlaybackState(),

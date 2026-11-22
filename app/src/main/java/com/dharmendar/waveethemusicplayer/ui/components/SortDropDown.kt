@@ -24,7 +24,8 @@ fun SortDropDown(
         showSortOrderDropDown,
         onDismissRequest = {
             onDropDownClick()
-        }
+        },
+        containerColor = MaterialTheme.colorScheme.surfaceVariant
     ) {
         SortOrder.entries.forEach { item ->
             DropdownMenuItem(

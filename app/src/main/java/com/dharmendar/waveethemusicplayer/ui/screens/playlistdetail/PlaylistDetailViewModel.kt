@@ -1,11 +1,15 @@
 package com.dharmendar.waveethemusicplayer.ui.screens.playlistdetail
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.dharmendar.waveethemusicplayer.common.Result
 import com.dharmendar.waveethemusicplayer.domain.model.Audio
+import com.dharmendar.waveethemusicplayer.domain.model.SortOrder
 import com.dharmendar.waveethemusicplayer.domain.repository.HomeRepository
 import com.dharmendar.waveethemusicplayer.domain.repository.PlaylistRepository
 import com.dharmendar.waveethemusicplayer.ui.navigation.NavRoutes
@@ -15,8 +19,10 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -26,6 +32,12 @@ class PlaylistDetailViewModel @Inject constructor(
     private val playlistRepository: PlaylistRepository,
     private val homeRepository: HomeRepository
 ) : ViewModel() {
+
+    var showSortDropDown by mutableStateOf(false)
+        private set
+
+    private var _selectedSortOrder = MutableStateFlow(SortOrder.TITLE_ASC)
+    val selectedSortOrder: StateFlow<SortOrder> = _selectedSortOrder.asStateFlow()
 
     private val playlistRoute =
         runCatching { savedStateHandle.toRoute<NavRoutes.PlaylistDetail>() }.getOrNull()
@@ -100,8 +112,15 @@ class PlaylistDetailViewModel @Inject constructor(
             }
 
             is PlaylistDetailAction.OnSortClick -> {
+                showSortDropDown = !showSortDropDown
                 viewModelScope.launch {
                     _events.send(PlaylistDetailEvent.ShowToast("Sort: Custom Order"))
+                }
+            }
+
+            is PlaylistDetailAction.OnSortSelect->{
+                _selectedSortOrder.update {
+                    action.selectedSort
                 }
             }
 
@@ -258,7 +277,8 @@ class PlaylistDetailViewModel @Inject constructor(
     private fun loadPlaylistDetail() {
         viewModelScope.launch {
             try {
-                when (val result = playlistRepository.getPlaylistById(playlistId)) {
+                _selectedSortOrder.collectLatest { selectedSort ->
+                when (val result = playlistRepository.getPlaylistById(playlistId, selectedSort)) {
                     is Result.Error -> {
                         _uiState.value = PlaylistDetailUiState.Error("Playlist not found")
                     }
@@ -284,9 +304,11 @@ class PlaylistDetailViewModel @Inject constructor(
                             .take(6)
 
                         val current = _uiState.value
-                        val isEdit = (current as? PlaylistDetailUiState.Content)?.isEditMode ?: false
-                        val currentTitle = (current as? PlaylistDetailUiState.Content)?.editableTitle
-                            ?: playlist.title
+                        val isEdit =
+                            (current as? PlaylistDetailUiState.Content)?.isEditMode ?: false
+                        val currentTitle =
+                            (current as? PlaylistDetailUiState.Content)?.editableTitle
+                                ?: playlist.title
 
                         _uiState.value = PlaylistDetailUiState.Content(
                             playlist = playlist.toPlaylistDetailUi(),
@@ -300,6 +322,7 @@ class PlaylistDetailViewModel @Inject constructor(
                         )
                     }
                 }
+            }
             } catch (e: Exception) {
                 _uiState.value = PlaylistDetailUiState.Error(e.localizedMessage ?: "Failed to load playlist")
             }

@@ -34,6 +34,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dharmendar.waveethemusicplayer.R
 import com.dharmendar.waveethemusicplayer.domain.model.Audio
+import com.dharmendar.waveethemusicplayer.domain.model.SortOrder
 import com.dharmendar.waveethemusicplayer.ui.components.MiniPlayer
 import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackAction
 import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackViewModel
@@ -56,14 +57,17 @@ import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun PlaylistDetailScreen(
+    modifier: Modifier = Modifier,
     onNavigateBack: () -> Unit,
     onNavigateToAddSongs: (Int) -> Unit = {},
-    modifier: Modifier = Modifier,
     viewModel: PlaylistDetailViewModel = hiltViewModel(),
-    playbackViewModel: PlaybackViewModel
+    playbackViewModel: PlaybackViewModel,
+    onNavigateToNowPlaying: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+
+    val selectedSortOrder by viewModel.selectedSortOrder.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         viewModel.events.collectLatest { event ->
@@ -77,7 +81,11 @@ fun PlaylistDetailScreen(
                 }
 
                 is PlaylistDetailEvent.NavigateTo -> {
-                    Toast.makeText(context, "Navigate: ${event.route}", Toast.LENGTH_SHORT).show()
+                    if (event.route == "player") {
+                        onNavigateToNowPlaying()
+                    } else {
+                        Toast.makeText(context, "Navigate: ${event.route}", Toast.LENGTH_SHORT).show()
+                    }
                 }
 
                 is PlaylistDetailEvent.NavigateToAddSongs -> {
@@ -89,6 +97,8 @@ fun PlaylistDetailScreen(
 
     PlaylistDetailContent(
         uiState = uiState,
+        showSortDropDown = viewModel.showSortDropDown,
+        selectedSortOrder = selectedSortOrder,
         onAction = viewModel::onAction,
         playbackViewModel = playbackViewModel,
         modifier = modifier
@@ -98,6 +108,8 @@ fun PlaylistDetailScreen(
 @Composable
 fun PlaylistDetailContent(
     uiState: PlaylistDetailUiState,
+    showSortDropDown: Boolean,
+    selectedSortOrder: SortOrder,
     onAction: (PlaylistDetailAction) -> Unit,
     playbackViewModel: PlaybackViewModel,
     modifier: Modifier = Modifier
@@ -376,7 +388,12 @@ fun PlaylistDetailContent(
                         // Audio Tracks section header ("AUDIO TRACKS" + "Custom Order")
                         item(key = "playlist_tracks_header") {
                             PlaylistAudioTracksHeader(
-                                onSortClick = { onAction(PlaylistDetailAction.OnSortClick) }
+                                showSortDropDown = showSortDropDown,
+                                selectedSortOrder =selectedSortOrder,
+                                onSortClick = { onAction(PlaylistDetailAction.OnSortClick) },
+                                onSortSelect = {selectedSort->
+                                    onAction(PlaylistDetailAction.OnSortSelect(selectedSort))
+                                }
                             )
                             Spacer(modifier = Modifier.height(Dimens.spaceXs))
                         }

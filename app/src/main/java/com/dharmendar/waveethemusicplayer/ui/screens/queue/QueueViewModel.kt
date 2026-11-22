@@ -34,10 +34,10 @@ class QueueViewModel @Inject constructor(
         viewModelScope.launch {
             val allSongs = homeRepository.getAllSongs().firstOrNull().orEmpty()
             if (allSongs.isNotEmpty()) {
-                val upNext = if (allSongs.size > 1) allSongs.drop(1) else allSongs
                 _uiState.update { current ->
                     if (current.upNextSongs.isEmpty()) {
-                        current.copy(upNextSongs = upNext)
+                        current.copy(upNextSongs = allSongs)
+
                     } else {
                         current
                     }
@@ -46,21 +46,9 @@ class QueueViewModel @Inject constructor(
         }
     }
 
-    fun syncQueueFromPlayback(queue: List<Audio>, currentSongId: Long?) {
+    fun syncQueueFromPlayback(queue: List<Audio>) {
         if (queue.isNotEmpty()) {
-            val upNext = if (currentSongId != null) {
-                val currentIndex = queue.indexOfFirst { it.id == currentSongId }
-                if (currentIndex >= 0 && currentIndex + 1 < queue.size) {
-                    queue.subList(currentIndex + 1, queue.size)
-                } else if (currentIndex >= 0) {
-                    emptyList()
-                } else {
-                    queue
-                }
-            } else {
-                queue
-            }
-            _uiState.update { it.copy(upNextSongs = upNext) }
+            _uiState.update { it.copy(upNextSongs = queue) }
         }
     }
 

@@ -50,8 +50,12 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.SubcomposeAsyncImage
 import com.dharmendar.waveethemusicplayer.R
 import com.dharmendar.waveethemusicplayer.domain.model.Audio
+import com.dharmendar.waveethemusicplayer.domain.model.SortOrder
+import com.dharmendar.waveethemusicplayer.ui.components.SortDropDown
 import com.dharmendar.waveethemusicplayer.ui.components.WaveeArtworkPlaceholder
+import com.dharmendar.waveethemusicplayer.ui.mapper.toDisplayName
 import com.dharmendar.waveethemusicplayer.ui.screens.albums.model.AlbumUi
+import com.dharmendar.waveethemusicplayer.ui.screens.playlists.PlaylistsAction
 import com.dharmendar.waveethemusicplayer.ui.theme.CardShape
 import com.dharmendar.waveethemusicplayer.ui.theme.Dimens
 import com.dharmendar.waveethemusicplayer.ui.theme.PillShape
@@ -431,6 +435,9 @@ fun AlbumActionButtonsBar(
 @Composable
 fun AlbumTracksHeader(
     songsCount: Int,
+    showSortDropDown: Boolean,
+    selectedSortOrder: SortOrder,
+    onSortSelect:(SortOrder)-> Unit,
     onSortClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -471,24 +478,37 @@ fun AlbumTracksHeader(
         Spacer(modifier = Modifier.weight(1f))
 
         // Album Order sort button
-        Row(
-            modifier = Modifier
-                .clip(PillShape)
-                .clickable(onClick = onSortClick)
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.Sort,
-                contentDescription = stringResource(R.string.cd_sort),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp)
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-                text = stringResource(R.string.sort_album_order),
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+        Column {
+            Row(
+                modifier = Modifier
+                    .clip(PillShape)
+                    .clickable(onClick = onSortClick)
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.Sort,
+                    contentDescription = stringResource(R.string.cd_sort),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = selectedSortOrder.toDisplayName(),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            SortDropDown(
+                showSortOrderDropDown = showSortDropDown,
+                selectedSortOrder = selectedSortOrder,
+                onDropDownClick = onSortClick
+                ,
+                onSelectClick = { selectSort ->
+                    onSortClick()
+                    onSortSelect(selectSort)
+                }
             )
         }
     }

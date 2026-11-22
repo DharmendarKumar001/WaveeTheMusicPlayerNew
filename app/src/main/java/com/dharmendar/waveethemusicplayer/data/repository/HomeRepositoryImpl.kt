@@ -97,22 +97,22 @@ class HomeRepositoryImpl @Inject constructor(
     }
 
     /** Artist by ID (the artist name is used as the ID). */
-    override fun getArtistById(artistId: String): Flow<Artist?> = getArtists().map { artists ->
+    override fun getArtistById(artistId: String, sortOrder: SortOrder): Flow<Artist?> = getArtists(sortOrder).map { artists ->
         artists.find { it.id == artistId || it.name.equals(artistId, ignoreCase = true) }
     }
 
     /** Songs by artist name. */
-    override fun getSongsByArtist(artistName: String): Flow<List<Audio>> = getAllSongs().map { songs ->
+    override fun getSongsByArtist(artistName: String, sortOrder: SortOrder): Flow<List<Audio>> = getAllSongs(sortOrder).map { songs ->
         songs.filter { it.artist.equals(artistName, ignoreCase = true) }
     }
 
     /** Album by ID (album title / ID). */
-    override fun getAlbumById(albumId: String): Flow<Album?> = getAlbums().map { albums ->
+    override fun getAlbumById(albumId: String, sortOrder: SortOrder): Flow<Album?> = getAlbums(sortOrder).map { albums ->
         albums.find { it.id == albumId || it.title.equals(albumId, ignoreCase = true) }
     }
 
     /** Songs by album name or ID. */
-    override fun getSongsByAlbum(albumName: String): Flow<List<Audio>> = getAllSongs().map { songs ->
+    override fun getSongsByAlbum(albumName: String, sortOrder: SortOrder): Flow<List<Audio>> = getAllSongs(sortOrder).map { songs ->
         val resolvedAlbumTitle = songs.find { it.album.equals(albumName, ignoreCase = true) }?.album
             ?: songs.find { it.id.toString() == albumName }?.album
             ?: albumName

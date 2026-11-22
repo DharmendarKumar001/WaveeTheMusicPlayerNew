@@ -2,6 +2,7 @@ package com.dharmendar.waveethemusicplayer.ui.screens.favorites
 
 import androidx.compose.runtime.Immutable
 import com.dharmendar.waveethemusicplayer.domain.model.Audio
+import com.dharmendar.waveethemusicplayer.domain.model.SortOrder
 
 sealed interface FavoritesUiState {
     data object Loading : FavoritesUiState
@@ -11,8 +12,7 @@ sealed interface FavoritesUiState {
         val favoriteSongs: List<Audio>,
         val likedSongsCount: Int = 0,
         val totalDurationFormatted: String = "0m",
-        val offlineStorageSizeFormatted: String = "0 MB",
-        val sortOrder: String = "Recent"
+        val offlineStorageSizeFormatted: String = "0 MB"
     ) : FavoritesUiState
 
     data object Empty : FavoritesUiState
@@ -27,6 +27,7 @@ sealed interface FavoritesAction {
     data object OnPlayAllClick : FavoritesAction
     data object OnShuffleClick : FavoritesAction
     data object OnSortClick : FavoritesAction
+    data class OnSortSelect(val selectedSort: SortOrder) : FavoritesAction
     data object OnOfflineStorageCardClick : FavoritesAction
     data object OnSearchClick : FavoritesAction
     data object OnSettingsClick : FavoritesAction

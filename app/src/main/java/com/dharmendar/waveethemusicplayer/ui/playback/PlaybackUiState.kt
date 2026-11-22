@@ -32,6 +32,7 @@ sealed interface PlaybackAction {
     data class PlayAudio(val audio: Audio) : PlaybackAction
     data class MoveMusicIndex(val from:Int, val to: Int): PlaybackAction
     data class RemoveFromQueue(val index: Int): PlaybackAction
+    data class SeekToQueueIndex(val index: Int) : PlaybackAction
     data object ClearQueue : PlaybackAction
     data class ToggleQueueSheet(val visible: Boolean) : PlaybackAction
 }

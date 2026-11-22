@@ -7,5 +7,6 @@ interface FavouriteRepository {
     suspend fun insetFavouriteId(musicId: Long)
     fun observeFavoriteSongs(): Flow<List<Audio>>
     suspend fun removeFavouriteItem(itemId: Long)
-
+    suspend fun isFavorite(musicId: Long): Boolean
+    fun observeFavoriteIds(): Flow<Set<Long>>
 }

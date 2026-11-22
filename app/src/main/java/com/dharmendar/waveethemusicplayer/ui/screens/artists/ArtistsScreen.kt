@@ -75,7 +75,8 @@ fun ArtistsScreen(
     onNavigateToCategory: (Int) -> Unit,
     onNavigateToArtistDetail: (String) -> Unit = {},
     viewModel: ArtistsViewModel,
-    playbackViewModel: PlaybackViewModel
+    playbackViewModel: PlaybackViewModel,
+    onNavigateToNowPlaying: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -90,7 +91,11 @@ fun ArtistsScreen(
                 }
 
                 is ArtistsEvent.NavigateTo -> {
-                    Toast.makeText(context, "Navigate: ${event.route}", Toast.LENGTH_SHORT).show()
+                    if (event.route == "player") {
+                        onNavigateToNowPlaying()
+                    } else {
+                        Toast.makeText(context, "Navigate: ${event.route}", Toast.LENGTH_SHORT).show()
+                    }
                 }
 
                 is ArtistsEvent.NavigateToArtistDetail -> {

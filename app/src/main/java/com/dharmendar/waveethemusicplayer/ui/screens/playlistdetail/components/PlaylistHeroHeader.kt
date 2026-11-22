@@ -43,7 +43,11 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.SubcomposeAsyncImage
 import com.dharmendar.waveethemusicplayer.R
 import com.dharmendar.waveethemusicplayer.domain.model.Audio
+import com.dharmendar.waveethemusicplayer.domain.model.SortOrder
+import com.dharmendar.waveethemusicplayer.ui.components.SortDropDown
 import com.dharmendar.waveethemusicplayer.ui.components.WaveeArtworkPlaceholder
+import com.dharmendar.waveethemusicplayer.ui.mapper.toDisplayName
+import com.dharmendar.waveethemusicplayer.ui.screens.playlists.PlaylistsAction
 import com.dharmendar.waveethemusicplayer.ui.screens.playlists.model.PlaylistDetailUi
 import com.dharmendar.waveethemusicplayer.ui.theme.Dimens
 import com.dharmendar.waveethemusicplayer.ui.theme.PillShape
@@ -283,7 +287,10 @@ fun PlaylistHeroHeader(
 
 @Composable
 fun PlaylistAudioTracksHeader(
+    showSortDropDown: Boolean,
+    selectedSortOrder: SortOrder,
     onSortClick: () -> Unit,
+    onSortSelect:(SortOrder)-> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -305,27 +312,39 @@ fun PlaylistAudioTracksHeader(
         )
 
         // "Custom Order" button
-        Row(
-            modifier = Modifier
-                .clip(PillShape)
-                .clickable(onClick = onSortClick)
-                .padding(horizontal = 6.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.SwapVert,
-                contentDescription = stringResource(R.string.sort_custom_order),
-                tint = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.size(15.dp)
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-                text = stringResource(R.string.sort_custom_order),
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.sp
-                ),
-                color = MaterialTheme.colorScheme.primaryContainer
+        Column {
+            Row(
+                modifier = Modifier
+                    .clip(PillShape)
+                    .clickable(onClick = onSortClick)
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.SwapVert,
+                    contentDescription = stringResource(R.string.sort_custom_order),
+                    tint = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.size(15.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = selectedSortOrder.toDisplayName(),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp
+                    ),
+                    color = MaterialTheme.colorScheme.primaryContainer
+                )
+            }
+
+            SortDropDown(
+                showSortOrderDropDown = showSortDropDown,
+                selectedSortOrder = selectedSortOrder,
+                onDropDownClick = onSortClick,
+                onSelectClick = { selectSortOrder ->
+                    onSortClick()
+                    onSortSelect(selectSortOrder)
+                }
             )
         }
     }

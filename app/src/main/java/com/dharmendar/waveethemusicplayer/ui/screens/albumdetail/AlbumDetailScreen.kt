@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dharmendar.waveethemusicplayer.R
+import com.dharmendar.waveethemusicplayer.domain.model.SortOrder
 import com.dharmendar.waveethemusicplayer.ui.components.MiniPlayer
 import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackAction
 import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackViewModel
@@ -49,10 +50,13 @@ fun AlbumDetailScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AlbumDetailViewModel = hiltViewModel(),
-    playbackViewModel: PlaybackViewModel
+    playbackViewModel: PlaybackViewModel,
+    onNavigateToNowPlaying: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+
+    val selectedSortOrder by viewModel.selectedSortOrder.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         viewModel.events.collectLatest { event ->
@@ -64,7 +68,12 @@ fun AlbumDetailScreen(
                     onNavigateBack()
                 }
                 is AlbumDetailEvent.NavigateTo -> {
-                    Toast.makeText(context, "Navigate: ${event.route}", Toast.LENGTH_SHORT).show()
+                    if (event.route == "player") {
+                        onNavigateToNowPlaying()
+                    } else {
+                        Toast.makeText(context, "Navigate: ${event.route}", Toast.LENGTH_SHORT)
+                            .show()
+                    }
                 }
             }
         }
@@ -72,6 +81,8 @@ fun AlbumDetailScreen(
 
     AlbumDetailContent(
         uiState = uiState,
+        showSortDropDown = viewModel.showSortDropDown,
+        selectedSortOrder = selectedSortOrder,
         onAction = viewModel::onAction,
         playbackViewModel = playbackViewModel,
         modifier = modifier
@@ -81,12 +92,16 @@ fun AlbumDetailScreen(
 @Composable
 fun AlbumDetailContent(
     uiState: AlbumDetailUiState,
+    showSortDropDown: Boolean,
+    selectedSortOrder: SortOrder,
     onAction: (AlbumDetailAction) -> Unit,
     playbackViewModel: PlaybackViewModel,
     modifier: Modifier = Modifier
 ) {
     val playbackState by playbackViewModel.playbackState.collectAsState()
     val playbackUi by playbackViewModel.uiState.collectAsState()
+
+
 
     Scaffold(
         modifier = modifier
@@ -255,7 +270,12 @@ fun AlbumDetailContent(
                     item(key = "album_tracks_header") {
                         AlbumTracksHeader(
                             songsCount = uiState.songs.size,
-                            onSortClick = { onAction(AlbumDetailAction.OnSortClick) }
+                            showSortDropDown = showSortDropDown,
+                            selectedSortOrder = selectedSortOrder,
+                            onSortClick = { onAction(AlbumDetailAction.OnSortClick) },
+                            onSortSelect = { selectedSort->
+                                onAction(AlbumDetailAction.OnSortSelect(selectedSort))
+                            }
                         )
                         Spacer(modifier = Modifier.height(Dimens.spaceXs))
                     }

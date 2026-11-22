@@ -11,19 +11,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,18 +29,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dharmendar.waveethemusicplayer.R
 import com.dharmendar.waveethemusicplayer.domain.model.SortOrder
@@ -55,12 +46,8 @@ import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackAction
 import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackViewModel
 import com.dharmendar.waveethemusicplayer.ui.screens.home.components.HomeTopBar
 import com.dharmendar.waveethemusicplayer.ui.screens.home.components.RecentlyPlayedSongItem
-import com.dharmendar.waveethemusicplayer.ui.screens.home.model.SongUi
-import com.dharmendar.waveethemusicplayer.ui.screens.home.model.toSong
-import com.dharmendar.waveethemusicplayer.ui.screens.songs.components.DeviceStorageCard
 import com.dharmendar.waveethemusicplayer.ui.screens.songs.components.SongsFilterBar
 import com.dharmendar.waveethemusicplayer.ui.theme.Dimens
-import com.dharmendar.waveethemusicplayer.ui.theme.WaveeTheMusicPlayerTheme
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -68,7 +55,8 @@ fun SongsScreen(
     onNavigateToCategory: (Int) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SongsViewModel,
-    playbackViewModel: PlaybackViewModel
+    playbackViewModel: PlaybackViewModel,
+    onNavigateToNowPlaying: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -83,7 +71,11 @@ fun SongsScreen(
                 }
 
                 is SongsEvent.NavigateTo -> {
-                    Toast.makeText(context, "Navigate: ${event.route}", Toast.LENGTH_SHORT).show()
+                    if (event.route == "player") {
+                        onNavigateToNowPlaying()
+                    } else {
+                        Toast.makeText(context, "Navigate: ${event.route}", Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
         }
@@ -109,8 +101,8 @@ fun SongsContent(
     playbackViewModel: PlaybackViewModel,
 ) {
 
-    val playbackState by  playbackViewModel.playbackState.collectAsState()
-    val playbackUiState by  playbackViewModel.uiState.collectAsState()
+    val playbackState by playbackViewModel.playbackState.collectAsState()
+    val playbackUiState by playbackViewModel.uiState.collectAsState()
 //    val uiState by uiState
 
     Scaffold(
@@ -268,7 +260,9 @@ fun SongsContent(
                             ) {
                                 Text(
                                     text = stringResource(R.string.title_all_songs),
-                                    style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                                    style = MaterialTheme.typography.headlineLarge.copy(
+                                        fontWeight = FontWeight.Bold
+                                    ),
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
@@ -303,11 +297,16 @@ fun SongsContent(
                                 if (uiState.songs.isNotEmpty()) {
                                     playbackViewModel.onAction(PlaybackAction.ToggleShuffle)
                                     val maxIndex = uiState.songs.size - 1
-                                    val randomPlayIndex = (0..maxIndex ).random()
-                                    playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.songs, randomPlayIndex))
+                                    val randomPlayIndex = (0..maxIndex).random()
+                                    playbackViewModel.onAction(
+                                        PlaybackAction.PlayFromList(
+                                            uiState.songs,
+                                            randomPlayIndex
+                                        )
+                                    )
                                 }
                             },
-                            onSortClick = {selectedSortOrder->
+                            onSortClick = { selectedSortOrder ->
 //                                shorShortDropDown = !shorShortDropDown
                                 onAction(SongsAction.OnSortClick(selectedSortOrder))
                             },
@@ -330,7 +329,12 @@ fun SongsContent(
 //                            isPlaying = (song.id == playbackState.currentSongId && playbackState.isPlaying),
                             isPlaying = (song.id == playbackState.currentSongId),
                             onSongClick = {
-                                playbackViewModel.onAction(PlaybackAction.PlayFromList(uiState.songs, index))
+                                playbackViewModel.onAction(
+                                    PlaybackAction.PlayFromList(
+                                        uiState.songs,
+                                        index
+                                    )
+                                )
                             },
                             onOptionsClick = {
                                 onAction(SongsAction.OnSongOptionsClick(song))

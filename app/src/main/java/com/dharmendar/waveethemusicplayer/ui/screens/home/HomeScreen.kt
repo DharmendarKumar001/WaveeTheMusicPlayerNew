@@ -66,6 +66,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     onNavigateToCategory: (Int) -> Unit = {},
     onNavigateToFavorites: () -> Unit = {},
+    onNavigateToNowPlaying: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
     playbackViewModel: PlaybackViewModel
 ) {
@@ -127,11 +128,10 @@ fun HomeScreen(
                 }
 
                 is HomeEvent.NavigateTo -> {
-                    if (event.route == "favorites") {
-                        onNavigateToFavorites()
-                    } else {
-                        Toast.makeText(context, "Navigate: ${event.route}", Toast.LENGTH_SHORT)
-                            .show()
+                    when (event.route) {
+                        "favorites" -> onNavigateToFavorites()
+                        "player" -> onNavigateToNowPlaying()
+                        else -> Toast.makeText(context, "Navigate: ${event.route}", Toast.LENGTH_SHORT).show()
                     }
                 }
             }

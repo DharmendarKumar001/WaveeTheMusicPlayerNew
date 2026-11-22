@@ -1,56 +1,45 @@
 package com.dharmendar.waveethemusicplayer.data.repository
-//
-//import com.dharmendar.waveethemusicplayer.data.local.room.favourite.FavouriteDao
-//import com.dharmendar.waveethemusicplayer.data.local.room.favourite.FavouriteEntity
-//import com.dharmendar.waveethemusicplayer.domain.model.Song
-//import com.dharmendar.waveethemusicplayer.domain.repository.FavouriteRepository
-//import kotlinx.coroutines.flow.Flow
-//import javax.inject.Inject
-//
-////import com.dharmendar.waveethemusicplayer.view.components.Result
-//
-//class FavouriteRepositoryImpl @Inject constructor(
-//    private val favouriteDao: FavouriteDao
-//) : FavouriteRepository{
-//
-//
-//    override fun observeFavoriteSongs(): Flow<Result<List<Song>>> {
-//        return try {
-//            val favouriteItems = favouriteDao.getAllFavouriteItems()
-//            val songs =
-//            Result.success(favouriteItems)
-//        } catch (e: Exception) {
-//            Result.failure(e)
-//        }
-//    }
-//
-//    override fun getAllFavouriteItems(): Flow<Result<List<Song>>> {
-//        return try {
-//            val favouriteItems = favouriteDao.getAllFavouriteItems()
-//            Result.success(favouriteItems)
-//        } catch (e: Exception) {
-//            Result.failure(e)
-//        }
-//    }
-//
-////    suspend fun getFavouriteById(musicId: Long): Result<Boolean>{
-////        return try {
-////            val isFavourite = favouriteDao.isFavorite(musicId)
-////            Result.success(isFavourite)
-////        }catch (e: Exception){
-////            Result.failure(e)
-////        }
-////    }
-//
-//
-//
-//    override suspend fun insetFavouriteId(musicId: Long) {
-//        favouriteDao.insetFavouriteId(
-//            FavouriteEntity(musicId = musicId)
-//        )
-//    }
-//
-//    override suspend fun removeFavouriteItem(itemId: Long) {
-//        favouriteDao.removeFavouriteItem(itemId)
-//    }
-//}
+
+import com.dharmendar.waveethemusicplayer.data.local.room.favourite.FavouriteDao
+import com.dharmendar.waveethemusicplayer.data.local.room.favourite.FavouriteEntity
+import com.dharmendar.waveethemusicplayer.data.mapper.toDomain
+import com.dharmendar.waveethemusicplayer.data.source.MediaStoreDataSource
+import com.dharmendar.waveethemusicplayer.domain.model.Audio
+import com.dharmendar.waveethemusicplayer.domain.repository.FavouriteRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+
+class FavouriteRepositoryImpl @Inject constructor(
+    private val favouriteDao: FavouriteDao,
+    private val mediaStoreDataSource: MediaStoreDataSource,
+) : FavouriteRepository {
+
+    override suspend fun insetFavouriteId(musicId: Long) {
+        favouriteDao.insetFavouriteId(FavouriteEntity(musicId = musicId))
+    }
+
+    override suspend fun removeFavouriteItem(itemId: Long) {
+        favouriteDao.removeFavouriteItem(itemId)
+    }
+
+    override suspend fun isFavorite(musicId: Long): Boolean {
+        return favouriteDao.isFavorite(musicId)
+    }
+
+    override fun observeFavoriteIds(): Flow<Set<Long>> {
+        return favouriteDao.observeAllFavouriteItems().map { list ->
+            list.map { it.musicId }.toSet()
+        }
+    }
+
+    override fun observeFavoriteSongs(): Flow<List<Audio>> = flow {
+        val allSongs = mediaStoreDataSource.queryMediaStore().map { it.toDomain() }
+        favouriteDao.observeAllFavouriteItems().collect { favourites ->
+            val favIds = favourites.map { it.musicId }.toSet()
+            val favSongs = allSongs.filter { it.id in favIds }.map { it.copy(isFavorite = true) }
+            emit(favSongs)
+        }
+    }
+}

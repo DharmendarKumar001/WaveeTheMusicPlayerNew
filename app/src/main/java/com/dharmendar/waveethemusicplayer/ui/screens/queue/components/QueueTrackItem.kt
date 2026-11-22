@@ -38,20 +38,21 @@ import com.dharmendar.waveethemusicplayer.ui.theme.PillShape
 fun QueueTrackItem(
     song: Audio,
     isDragging: Boolean,
+    isPlaying: Boolean = false,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     handleModifier: Modifier = Modifier,
 ) {
     val itemShape = RoundedCornerShape(14.dp)
-    val backgroundColor = if (isDragging) {
-        Color(0xFF242531)
-    } else {
-        Color.Transparent
+    val backgroundColor = when {
+        isDragging -> Color(0xFF242531)
+        isPlaying -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.12f)
+        else -> Color.Transparent
     }
-    val borderModifier = if (isDragging) {
-        Modifier.border(1.dp, MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f), itemShape)
-    } else {
-        Modifier
+    val borderModifier = when {
+        isDragging -> Modifier.border(1.dp, MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f), itemShape)
+        isPlaying -> Modifier.border(0.5.dp, MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f), itemShape)
+        else -> Modifier
     }
 
     Box(
@@ -108,24 +109,45 @@ fun QueueTrackItem(
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            // If dragging, show "Moving" badge
-            if (isDragging) {
-                Box(
-                    modifier = Modifier
-                        .clip(PillShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f))
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.badge_moving),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp
-                        ),
-                        color = MaterialTheme.colorScheme.primaryContainer
-                    )
+            // If dragging, show "Moving" badge; if currently playing, show "PLAYING" badge
+            when {
+                isDragging -> {
+                    Box(
+                        modifier = Modifier
+                            .clip(PillShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.badge_moving),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp
+                            ),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
                 }
-                Spacer(modifier = Modifier.width(8.dp))
+                isPlaying -> {
+                    Box(
+                        modifier = Modifier
+                            .clip(PillShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer)
+                            .padding(horizontal = 7.dp, vertical = 2.5.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.tag_playing),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 9.sp,
+                                letterSpacing = 0.5.sp
+                            ),
+                            color = Color(0xFF15161C)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
             }
 
             // Drag Handle Icon

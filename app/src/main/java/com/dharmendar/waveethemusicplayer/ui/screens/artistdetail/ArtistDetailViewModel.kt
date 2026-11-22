@@ -1,9 +1,13 @@
 package com.dharmendar.waveethemusicplayer.ui.screens.artistdetail
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.dharmendar.waveethemusicplayer.domain.model.SortOrder
 import com.dharmendar.waveethemusicplayer.domain.repository.HomeRepository
 import com.dharmendar.waveethemusicplayer.ui.navigation.NavRoutes
 import com.dharmendar.waveethemusicplayer.ui.screens.artists.model.toUi
@@ -12,8 +16,10 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -22,6 +28,12 @@ class ArtistDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val homeRepository: HomeRepository
 ) : ViewModel() {
+
+    var showSortDropDown by mutableStateOf(false)
+        private set
+
+    private var _selectedSortOrder = MutableStateFlow(SortOrder.TITLE_ASC)
+    val selectedSortOrder: StateFlow<SortOrder> = _selectedSortOrder.asStateFlow()
 
     private val artistRoute = runCatching { savedStateHandle.toRoute<NavRoutes.ArtistDetail>() }.getOrNull()
     private val artistId = artistRoute?.artistId ?: "m83"
@@ -68,9 +80,16 @@ class ArtistDetailViewModel @Inject constructor(
                     _events.send(ArtistDetailEvent.ShowToast("More options"))
                 }
             }
-            is ArtistDetailAction.OnFilterPopularClick -> {
+            is ArtistDetailAction.OnSortClick -> {
+
+                showSortDropDown = !showSortDropDown
                 viewModelScope.launch {
                     _events.send(ArtistDetailEvent.ShowToast("Filter: Popular"))
+                }
+            }
+            is ArtistDetailAction.OnSortSelect->{
+                _selectedSortOrder.update {
+                    action.selectedSort
                 }
             }
             is ArtistDetailAction.OnMiniPlayerClick -> {
@@ -88,21 +107,23 @@ class ArtistDetailViewModel @Inject constructor(
         _uiState.value = ArtistDetailUiState.Loading
         viewModelScope.launch {
             try {
-                combine(
-                    homeRepository.getArtistById(artistId),
-                    homeRepository.getSongsByArtist(artistId)
-                ) { artist, songs ->
-                    if (artist == null) {
-                        ArtistDetailUiState.Empty
-                    } else {
-                        ArtistDetailUiState.Content(
-                            artist = artist.toUi(),
-                            popularSongs = songs,
-                            isFavorite = false
-                        )
+                _selectedSortOrder.collectLatest { selectedSort ->
+                    combine(
+                        homeRepository.getArtistById(artistId, selectedSort),
+                        homeRepository.getSongsByArtist(artistId, selectedSort)
+                    ) { artist, songs ->
+                        if (artist == null) {
+                            ArtistDetailUiState.Empty
+                        } else {
+                            ArtistDetailUiState.Content(
+                                artist = artist.toUi(),
+                                popularSongs = songs,
+                                isFavorite = false
+                            )
+                        }
+                    }.collect { state ->
+                        _uiState.value = state
                     }
-                }.collect { state ->
-                    _uiState.value = state
                 }
             } catch (e: Exception) {
                 _uiState.value = ArtistDetailUiState.Error(e.localizedMessage ?: "Failed to load artist")

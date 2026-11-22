@@ -12,7 +12,6 @@ import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_FAVOURITES
 import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_FOR_YOU
 import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_PLAYLISTS
 import com.dharmendar.waveethemusicplayer.ui.components.TAB_INDEX_SONGS
-import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackAction
 import com.dharmendar.waveethemusicplayer.ui.playback.PlaybackViewModel
 import com.dharmendar.waveethemusicplayer.ui.screens.albumdetail.AlbumDetailScreen
 import com.dharmendar.waveethemusicplayer.ui.screens.albums.AlbumsScreen
@@ -29,8 +28,9 @@ import com.dharmendar.waveethemusicplayer.ui.screens.songs.SongsViewModel
 
 @Composable
 fun WaveeNavHost(
-    navController: NavHostController,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    playbackViewModel: PlaybackViewModel,
+    navController: NavHostController
 ) {
     fun handleCategoryNavigation(index: Int) {
         when (index) {
@@ -55,19 +55,19 @@ fun WaveeNavHost(
         }
     }
 
-    val playbackViewModel: PlaybackViewModel = hiltViewModel()
+//    val playbackViewModel: PlaybackViewModel = hiltViewModel()
     val songsViewModel: SongsViewModel = hiltViewModel()
     val artistsViewModel: ArtistsViewModel = hiltViewModel()
     val albumsViewModel: AlbumsViewModel = hiltViewModel()
 
-    androidx.compose.runtime.LaunchedEffect(playbackViewModel) {
-        playbackViewModel.uiState.collect { state ->
-            if (state.isQueueSheetVisible) {
-                navController.navigate(NavRoutes.Queue)
-                playbackViewModel.onAction(PlaybackAction.ToggleQueueSheet(false))
-            }
-        }
-    }
+//    androidx.compose.runtime.LaunchedEffect(playbackViewModel) {
+//        playbackViewModel.uiState.collect { state ->
+//            if (state.isQueueSheetVisible) {
+//                navController.navigate(NavRoutes.Queue)
+//                playbackViewModel.onAction(PlaybackAction.ToggleQueueSheet(false))
+//            }
+//        }
+//    }
 
     NavHost(
         navController = navController,
@@ -80,6 +80,9 @@ fun WaveeNavHost(
                 onNavigateToFavorites = {
                     navController.navigate(NavRoutes.Favorites)
                 },
+                onNavigateToNowPlaying = {
+                    navController.navigate(NavRoutes.NowPlaying)
+                },
                 playbackViewModel = playbackViewModel
             )
         }
@@ -88,6 +91,9 @@ fun WaveeNavHost(
             SongsScreen(
                 viewModel = songsViewModel,
                 onNavigateToCategory = ::handleCategoryNavigation,
+                onNavigateToNowPlaying = {
+                    navController.navigate(NavRoutes.NowPlaying)
+                },
                 playbackViewModel = playbackViewModel
             )
         }
@@ -96,6 +102,9 @@ fun WaveeNavHost(
             ArtistsScreen(
                 viewModel = artistsViewModel,
                 onNavigateToCategory = ::handleCategoryNavigation,
+                onNavigateToNowPlaying = {
+                    navController.navigate(NavRoutes.NowPlaying)
+                },
                 onNavigateToArtistDetail = { artistId ->
                     navController.navigate(NavRoutes.ArtistDetail(artistId))
                 },
@@ -105,7 +114,9 @@ fun WaveeNavHost(
 
         composable<NavRoutes.ArtistDetail> {
             ArtistDetailScreen(
-
+                onNavigateToNowPlaying = {
+                    navController.navigate(NavRoutes.NowPlaying)
+                },
                 onNavigateBack = {
                     navController.popBackStack()
                 },
@@ -120,12 +131,18 @@ fun WaveeNavHost(
                 onNavigateToAlbumDetail = { albumId ->
                     navController.navigate(NavRoutes.AlbumDetail(albumId))
                 },
+                onNavigateToNowPlaying = {
+                    navController.navigate(NavRoutes.NowPlaying)
+                },
                 playbackViewModel = playbackViewModel
             )
         }
 
         composable<NavRoutes.AlbumDetail> {
             AlbumDetailScreen(
+                onNavigateToNowPlaying = {
+                    navController.navigate(NavRoutes.NowPlaying)
+                },
                 onNavigateBack = {
                     navController.popBackStack()
                 },
@@ -139,12 +156,18 @@ fun WaveeNavHost(
                 onNavigateToArtistDetail = { playlistId ->
                     navController.navigate(NavRoutes.PlaylistDetail(playlistId = playlistId))
                 },
+                onNavigateToNowPlaying = {
+                    navController.navigate(NavRoutes.NowPlaying)
+                },
                 playbackViewModel = playbackViewModel
             )
         }
 
         composable<NavRoutes.PlaylistDetail> {
             PlaylistDetailScreen(
+                onNavigateToNowPlaying = {
+                    navController.navigate(NavRoutes.NowPlaying)
+                },
                 onNavigateBack = {
                     navController.popBackStack()
                 },
@@ -167,14 +190,20 @@ fun WaveeNavHost(
         composable<NavRoutes.Favorites> {
             FavoritesScreen(
                 onNavigateToCategory = ::handleCategoryNavigation,
-                playbackViewModel = playbackViewModel
+                playbackViewModel = playbackViewModel,
+                onNavigateToNowPlaying = {
+                    navController.navigate(NavRoutes.NowPlaying)
+                },
             )
         }
 
-        composable<NavRoutes.Queue> {
-            com.dharmendar.waveethemusicplayer.ui.screens.queue.QueueBottomSheet(
-                onDismiss = {
+        composable<NavRoutes.NowPlaying> {
+            com.dharmendar.waveethemusicplayer.ui.screens.nowplaying.NowPlayingScreen(
+                onNavigateBack = {
                     navController.popBackStack()
+                },
+                onNavigateToQueue = {
+                    playbackViewModel.onAction(com.dharmendar.waveethemusicplayer.ui.playback.PlaybackAction.ToggleQueueSheet(true))
                 },
                 playbackViewModel = playbackViewModel
             )

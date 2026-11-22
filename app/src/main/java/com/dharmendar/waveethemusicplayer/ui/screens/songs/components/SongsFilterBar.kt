@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.dharmendar.waveethemusicplayer.R
 import com.dharmendar.waveethemusicplayer.domain.model.SortOrder
+import com.dharmendar.waveethemusicplayer.ui.components.SortDropDown
 import com.dharmendar.waveethemusicplayer.ui.mapper.toDisplayName
 import com.dharmendar.waveethemusicplayer.ui.screens.songs.SongsAction
 import com.dharmendar.waveethemusicplayer.ui.screens.songs.SortOrders
@@ -114,26 +115,17 @@ fun SongsFilterBar(
                 color = MaterialTheme.colorScheme.onSurface
             )
 
-            DropdownMenu(
-                shorShortDropDown,
-                onDismissRequest = {
+            SortDropDown(
+                showSortOrderDropDown = shorShortDropDown,
+                selectedSortOrder = selectedSortOrder,
+                onSelectClick = {sortOrder->
+                    onSortClick(sortOrder)
                     shorShortDropDown = false
                 },
-            ) {
-                SortOrder.entries.forEach { sortOrder ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = sortOrder.toDisplayName()
-                            )
-                        },
-                        onClick = {
-                            onSortClick(sortOrder)
-                            shorShortDropDown = false
-                        }
-                    )
+                onDropDownClick = {
+                    shorShortDropDown = false
                 }
-            }
+            )
 
             Spacer(modifier = Modifier.width(2.dp))
             Icon(
